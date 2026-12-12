@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TinyPHP · 语法似 PHP，性能是原生</title>
+    <meta name="description" content="TinyPHP 编译型强类型语言：静态类型、无异常、内存安全。源码转译为可读 C，再编译为原生二进制，零运行时依赖。">
+    <meta name="keywords" content="TinyPHP, AOT, C, 编译器, 原生二进制, 零运行时">
+    <meta property="og:title" content="TinyPHP · 语法似 PHP，性能是原生">
+    <meta property="og:description" content="编译型强类型语言：转译可读 C，产出原生二进制，零运行时依赖。">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="/TinyPHP.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <link rel="stylesheet" href="/prismjs/prism.css">
+    <link rel="stylesheet" href="/bunny/bunny.css">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/prismjs/prism.js"></script>
+    <script src="/prismjs/components/prism-php.min.js"></script>
+    <script src="/prismjs/components/prism-bash.min.js"></script>
+    <script src="/prismjs/components/prism-c.min.js"></script>
+    <script src="/bunny/bunny.js"></script>
+    <script src="/js/site.js"></script>
+</head>
+
+<body>
+    <!-- ============ 导航 ============ -->
+    <header class="site-header">
+        <div hx-ext="bny-nav" nav-color="white">
+            <div class="head">
+                <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
+                    <span class="brand-mark">TP</span>
+                    <span>TinyPHP</span>
+                    <span class="nav-version">v0.3</span>
+                </a>
+            </div>
+            <ul class="menu">
+                <li><a class="trigger" href="/" data-nav="/"><i class="bny-icon icon-home"></i><span>首页</span></a></li>
+                <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
+                <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
+                <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
+                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                </a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main>
+        <!-- ============ Hero ============ -->
+        <section class="hero">
+            <div class="site-container hero-grid">
+                <div class="reveal">
+                    <span class="hero-badge"><span class="dot"></span> TPHP → C · AOT COMPILER · ZERO RUNTIME</span>
+                    <h1>
+                        <span class="line">TinyPHP，</span>
+                        <span class="line text-gradient">性能是原生。</span>
+                    </h1>
+                    <p class="hero-lead">
+                        TinyPHP 是一门编译型语言：静态强类型、无异常、内存安全。
+                        源码转译为人类可读的 C，再由 TCC / GCC / Clang 生成原生可执行文件——
+                        没有 Zend VM，没有解释分发，启动即达峰值性能。
+                    </p>
+                    <div class="hero-actions">
+                        <a class="bny-btn" href="/docs"><i class="bny-icon icon-book"></i> 快速开始</a>
+                        <a class="bny-btn" btn-model="border" href="https://github.com/KingBes/TinyPHP/releases" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-download"></i> 下载编译器</a>
+                    </div>
+                    <div class="hero-metrics">
+                        <div class="hero-metric" tip="计算密集场景，GCC/Clang -O2 相对 PHP 8.5 的吞吐倍数"><span class="num">300–500×</span><span class="label">计算性能</span></div>
+                        <div class="hero-metric" tip="COS 风格对象系统，对象头仅 16 字节"><span class="num">16 B</span><span class="label">对象头</span></div>
+                        <div class="hero-metric" tip="覆盖标准库与常用扩展，随编译器一起分发"><span class="num">230+</span><span class="label">内置函数</span></div>
+                        <div class="hero-metric" tip="Windows / Linux / macOS，x86_64 与 arm64"><span class="num">4 平台</span><span class="label">交叉编译</span></div>
+                    </div>
+                </div>
+
+                <div class="hero-window reveal" style="animation-delay:120ms">
+                    <div class="window-bar"><i></i><i></i><i></i><span>main.tp — 本站服务端</span></div>
+<pre>  <span class="tok-com">// 一份 .tp 源码，编译成独立 exe</span>
+  <span class="tok-key">use</span> Http\Web;
+  <span class="tok-key">use</span> Http\Response;
+
+  <span class="tok-key">function</span> main(): <span class="tok-fn">void</span> {
+      $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080, $assets);
+
+      $web->route("/", <span class="tok-key">fn</span>(Request $req): Response {
+          <span class="tok-key">return</span> <span class="tok-fn">view</span>("index");
+      });
+
+      $web->route("/md/:slug", <span class="tok-key">fn</span>($req): Response {
+          <span class="tok-key">return</span> <span class="tok-fn">markdown</span>($req);
+      });
+
+      $web->run();
+  }</pre>
+                    <div class="window-foot"><span>tphp build main.tp -o site.exe</span><b>✓ 0.4s</b></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 核心特性 ============ -->
+        <section class="section" id="features">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Why TinyPHP</span>
+                    <h2 class="section-title">为性能而设计，<span class="text-gradient">为工程而克制</span></h2>
+                    <p class="section-subtitle">编译期解决类型、内存与分发问题；运行期只留下最直接的机器指令。</p>
+                </div>
+                <div class="feature-grid">
+                    <div class="bny-card reveal" card-model="transition">
+                        <div class="feature-icon"><i class="bny-icon icon-thunderbolt-fill"></i></div>
+                        <h3 class="feature-title">AOT 编译</h3>
+                        <p class="feature-desc">源码 → C → 原生二进制。无 Zend VM、无 JIT 预热、无解释器分发，冷启动即巅峰。</p>
+                    </div>
+                    <div class="bny-card reveal" card-model="transition" style="animation-delay:60ms">
+                        <div class="feature-icon"><i class="bny-icon icon-build-fill"></i></div>
+                        <h3 class="feature-title">三编译器，多平台</h3>
+                        <p class="feature-desc">TCC 亚秒级构建，GCC / Clang -O2 再提速。支持 Windows、Linux、macOS 与 arm64 交叉编译。</p>
+                    </div>
+                    <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
+                        <div class="feature-icon"><i class="bny-icon icon-boxplot"></i></div>
+                        <h3 class="feature-title">COS 对象系统</h3>
+                        <p class="feature-desc">对象头仅 16 字节，VTable 直接函数指针调用，构造与析构在编译期确定，无隐式开销。</p>
+                    </div>
+                    <div class="bny-card reveal" card-model="transition">
+                        <div class="feature-icon"><i class="bny-icon icon-api-fill"></i></div>
+                        <h3 class="feature-title">C 互操作</h3>
+                        <p class="feature-desc"><code class="mono">extern fn</code> 与 <code class="mono">C_</code> 前缀显式跨越边界，类型与生命周期编译期校验。</p>
+                    </div>
+                    <div class="bny-card reveal" card-model="transition" style="animation-delay:60ms">
+                        <div class="feature-icon"><i class="bny-icon icon-cluster"></i></div>
+                        <h3 class="feature-title">标准库与扩展</h3>
+                        <p class="feature-desc">Http、Json、Hash、Pcre、Os、Sleep 等模块按需激活，未使用的代码不进入产物。</p>
+                    </div>
+                    <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
+                        <div class="feature-icon"><i class="bny-icon icon-deploymentunit"></i></div>
+                        <h3 class="feature-title">零运行时分发</h3>
+                        <p class="feature-desc">单个可执行文件即可部署到裸机、容器或嵌入式设备，无需 PHP 环境或 FPM。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 代码示例 ============ -->
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Code First</span>
+                    <h2 class="section-title">熟悉的语法，<span class="text-gradient">不同的终点</span></h2>
+                    <p class="section-subtitle">强类型、显式错误、无隐式类型转换——编译器在你按下运行键之前就给出答案。</p>
+                </div>
+                <div class="showcase reveal">
+                    <div class="showcase-panel">
+                        <div hx-ext="bny-tab" index="0">
+                            <ul class="head">
+                                <li>hello.tp</li>
+                                <li>c_interop.tp</li>
+                                <li>web_server.tp</li>
+                            </ul>
+                            <div class="body">
+                                <div>
+<pre hx-ext="bny-code" code-mode="prismjs" code-lang="php"><code>
+function main(): void {
+    $name = "TinyPHP";
+    println("hello, " + $name);
+}</code></pre>
+                                </div>
+                                <div>
+<pre hx-ext="bny-code" code-mode="prismjs" code-lang="php"><code>
+#include &lt;math.h&gt;
+
+extern fn C_sqrt(f64 $x): f64;
+
+function main(): void {
+    println(C_sqrt(16.0));  // 4.0
+}</code></pre>
+                                </div>
+                                <div>
+<pre hx-ext="bny-code" code-mode="prismjs" code-lang="php"><code>
+use Http\Web;
+use Http\Response;
+
+function main(): void {
+    $web = new Web(8080);
+    $web->route("/", fn($req): Response {
+        return Response::json("{\"ok\":true}");
+    });
+    $web->run();
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="showcase-side">
+                        <span class="eyebrow">AOT Pipeline</span>
+                        <h3>从源码到二进制<br>只差一条命令</h3>
+                        <p>类型检查、所有权与符号解析全部在编译期完成；生成的是人类可读的 C，任何平台都能继续优化。</p>
+                        <ul class="check-list">
+                            <li><i class="bny-icon icon-check-circle"></i><span>静态强类型<small>拒绝类型擦除与隐式转换</small></span></li>
+                            <li><i class="bny-icon icon-check-circle"></i><span>显式错误处理<small><code class="mono">!</code> 返回类型 + <code class="mono">or {}</code> 兜底</small></span></li>
+                            <li><i class="bny-icon icon-check-circle"></i><span>内存安全<small>引用计数 + 编译期借用约束</small></span></li>
+                            <li><i class="bny-icon icon-check-circle"></i><span>可复现构建<small>产物不依赖宿主 PHP 环境</small></span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 性能 ============ -->
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Benchmark</span>
+                    <h2 class="section-title">数字说话</h2>
+                    <p class="section-subtitle">同一份逻辑，在 PHP 8.5 与 TinyPHP 不同后端下的相对表现。</p>
+                </div>
+                <div class="bench-wrap reveal">
+                    <table class="bny-table" hx-ext="bny-table">
+                        <thead>
+                            <tr>
+                                <th table-sort="string">测试场景</th>
+                                <th table-sort="string">PHP 8.5</th>
+                                <th table-sort="string">TinyPHP · TCC</th>
+                                <th table-sort="string">TinyPHP · -O2</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>计算密集循环</td><td>1.0×</td><td>60–120×</td><td><span class="bny-tag" tag-color="red">300–500×</span></td></tr>
+                            <tr><td>数组遍历</td><td>1.0×</td><td>8–18×</td><td><span class="bny-tag" tag-color="blue">18–36×</span></td></tr>
+                            <tr><td>JSON 编解码</td><td>1.0×</td><td>0.8–1.2×</td><td><span class="bny-tag" tag-color="green">1.1–2.0×</span></td></tr>
+                            <tr><td>对象头大小</td><td>≈ 296 B</td><td>16 B</td><td>16 B</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="bench-note">数据来自项目内置基准，实际倍数取决于负载类型、编译器与优化等级。</p>
+            </div>
+        </section>
+
+        <!-- ============ 编译流水线 ============ -->
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Under the hood</span>
+                    <h2 class="section-title">编译流水线</h2>
+                    <p class="section-subtitle">五步完成从人类可读源码到机器可执行文件的转换。</p>
+                </div>
+                <div class="pipeline reveal">
+                    <div class="bny-card"><div class="step-num">01 / SOURCE</div><h4>.tp 源码</h4><p>类 PHP 语法 · 静态强类型</p></div>
+                    <div class="bny-card"><div class="step-num">02 / PARSE</div><h4>词法与语法</h4><p>Scanner + Parser 构建 AST</p></div>
+                    <div class="bny-card"><div class="step-num">03 / CHECK</div><h4>两遍类型检查</h4><p>类型 / 生命周期 / 符号校验</p></div>
+                    <div class="bny-card"><div class="step-num">04 / GEN</div><h4>C 代码生成</h4><p>多 section + 符号表统一</p></div>
+                    <div class="bny-card"><div class="step-num">05 / LINK</div><h4>原生二进制</h4><p>TCC / GCC / Clang 产出</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ CTA ============ -->
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="cta reveal">
+                    <span class="eyebrow">Get started</span>
+                    <h2>现在就把 .tp 编译成原生二进制</h2>
+                    <p>下载编译器，写下一个 <code class="mono">main.tp</code>，用一条命令得到属于你的原生程序。</p>
+                    <div class="hero-actions">
+                        <a class="bny-btn" href="/docs"><i class="bny-icon icon-read"></i> 阅读文档</a>
+                        <a class="bny-btn" btn-model="border" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-github-fill"></i> Star on GitHub</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" hx-get="/partial/footer" hx-trigger="load"></footer>
+    <div id="bny-backtop" top="320" title="回到顶部"><i class="bny-icon icon-arrowup"></i></div>
+</body>
+
+</html>

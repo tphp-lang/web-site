@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于 · TinyPHP</title>
+    <meta name="description" content="TinyPHP 的设计理念：从源头解决问题，编译期确定一切，保持零运行时与可复现构建。">
+    <meta name="keywords" content="TinyPHP, 设计理念, 零运行时, AOT">
+    <link rel="icon" href="/TinyPHP.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <link rel="stylesheet" href="/bunny/bunny.css">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/bunny/bunny.js"></script>
+    <script src="/js/site.js"></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <div hx-ext="bny-nav" nav-color="white">
+            <div class="head">
+                <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
+                    <span class="brand-mark">T/</span>
+                    <span>TinyPHP</span>
+                    <span class="nav-version">v0.3</span>
+                </a>
+            </div>
+            <ul class="menu">
+                <li><a class="trigger" href="/" data-nav="/"><i class="bny-icon icon-home"></i><span>首页</span></a></li>
+                <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
+                <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
+                <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
+                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                </a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="site-container">
+                <span class="eyebrow">About</span>
+                <h1 class="section-title">把复杂度<span class="text-gradient">留在编译期</span></h1>
+                <p class="section-subtitle" style="margin-left:0">TinyPHP 相信：运行时越简单，程序越可预测。</p>
+            </div>
+        </section>
+
+        <section class="section section--tight">
+            <div class="site-container about-grid">
+                <div class="about-prose reveal">
+                    <h3>为什么做 TinyPHP</h3>
+                    <p>
+                        TinyPHP 不是 PHP。它是一门语法形态借鉴 PHP 的编译型语言：静态强类型、无异常、内存安全，
+                        源码不需要 <code class="mono">&lt;?php ?&gt;</code> 包裹，文件后缀是 <code class="mono">.tp</code>。
+                        选择熟悉的语法形态，是为了让 PHP 开发者近零成本上手；但它没有 Zend VM 的解释分发，
+                        也没有动态类型的运行时包袱——类型、内存与调用关系全部在编译期确定，
+                        输出人类可读的 C，再交给成熟的 C 编译器生成二进制。
+                    </p>
+                    <p>
+                        本站本身就是一个例子：服务端由 TinyPHP 编写并编译为独立可执行文件，
+                        前端使用 Bunny-UI，文档 Markdown 由服务端实时提供、浏览器端渲染。
+                    </p>
+                    <div class="principle-list">
+                        <div class="principle">
+                            <i class="bny-icon icon-check-circle"></i>
+                            <div><b>从源头修复</b><span>类型错误与生命周期问题在编译器阶段暴露，不留到运行时碰运气。</span></div>
+                        </div>
+                        <div class="principle">
+                            <i class="bny-icon icon-check-circle"></i>
+                            <div><b>零运行时依赖</b><span>产物不要求目标机器安装 PHP、扩展或解释器，拷走即可运行。</span></div>
+                        </div>
+                        <div class="principle">
+                            <i class="bny-icon icon-check-circle"></i>
+                            <div><b>不发明隐式魔法</b><span>跨 C 边界必须显式转换，错误必须显式处理，边界情况明确报错。</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="about-stats reveal">
+                        <div class="about-stat"><span class="num">0</span><span class="label">运行时依赖</span></div>
+                        <div class="about-stat"><span class="num">16 B</span><span class="label">对象头大小</span></div>
+                        <div class="about-stat"><span class="num">18</span><span class="label">语法规范章节</span></div>
+                        <div class="about-stat"><span class="num">MIT</span><span class="label">开源许可证</span></div>
+                    </div>
+                    <div class="bny-card reveal" style="margin-top:18px;padding:26px;border:1px solid var(--site-border);box-shadow:none">
+                        <h3 style="margin:0 0 12px;font-size:18px">参与项目</h3>
+                        <p style="color:var(--site-muted);font-size:13px;line-height:1.8;margin:0 0 20px">欢迎提交真实的基准数据、文档修正与可复现的 issue。</p>
+                        <div class="hero-actions" style="margin:0">
+                            <a class="bny-btn" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-github-fill"></i> GitHub</a>
+                            <a class="bny-btn" btn-model="border" href="/docs/guide"><i class="bny-icon icon-book"></i> 文档</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Principles</span>
+                    <h2 class="section-title" id="principles">设计原则</h2>
+                    <p class="section-subtitle">这些取舍决定了 TinyPHP 的能力边界，也决定了它的稳定性。</p>
+                </div>
+                <div class="showcase-panel reveal" style="max-width:920px;margin-inline:auto">
+                    <div hx-ext="bny-collapse" style="border:0;border-radius:0">
+                        <div class="item">
+                            <div class="title">内存安全第一，性能第二</div>
+                            <div class="content">引用计数管理对象生命周期，借用指针不参与计数并受编译期约束。任何收益以牺牲内存安全为代价的优化都会被拒绝。</div>
+                        </div>
+                        <div class="item">
+                            <div class="title">严格 AOT：拒绝动态分发与类型擦除</div>
+                            <div class="content">没有运行时反射、没有可变对象图、没有可空类型逃逸。所有调用目标与类型在生成 C 之前已经确定。</div>
+                        </div>
+                        <div class="item">
+                            <div class="title">显式优于隐式</div>
+                            <div class="content">函数边界的异常情况显式报错；C 互操作要求 <code class="mono">cStr</code> / <code class="mono">strFromC</code> 显式转换；出错路径由 <code class="mono">or {}</code> 明确接管。</div>
+                        </div>
+                        <div class="item">
+                            <div class="title">务实而非完备</div>
+                            <div class="content">不为修复而修复，不盲目追随第三方弃用警告，不引入无法落地的语法特性。每一项能力都以满足真实场景为准。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" hx-get="/partial/footer" hx-trigger="load"></footer>
+    <div id="bny-backtop" top="320" title="回到顶部"><i class="bny-icon icon-arrowup"></i></div>
+</body>
+
+</html>

@@ -1,0 +1,155 @@
+# 编译器
+
+```sh
+  _____ _             ____  _   _ ____
+ |_   _(_)_ __  _   _|  _ \| | | | |_) |
+  | | | | '_ \| |_| | |_| | |/ / _ \|  __/
+  |_| |_|_| |_|\__, |_| |_| /_/ \_\_| |_|
+                |___/
+
+用法: tphp [命令] [file.tp ... | 目录] [选项]
+
+命令:
+  build         编译为可执行文件（默认）
+  run           编译后立即运行生成的可执行文件（仅本机目标）
+
+选项:
+  -o <path>     输出路径（默认当前目录 <入口文件名>[.exe]；C 源码默认输出到 build/，
+                -o 时与产物同目录）
+  --emit-c      只生成 C 源码，不调用 C 编译器
+  --mem-stats   退出时打印内存分配/释放统计（leaks=N）
+  --cc <name>   C 编译器：tcc（默认）/ gcc / clang
+  -os <name>    目标系统：windows / linux / darwin（macOS 宿主默认 darwin）
+  -arch <name>  目标架构：x86_64（默认）/ i386(windows) / arm64(linux)
+  --no-main     不生成 main()（库模式，供固件/宿主程序调用）
+  -shared       构建无依赖动态库（.so/.dll/.dylib，配合 #[export] 供 C 宿主链接，规范 18 章；兼容 --shared 别名）
+  --cflag <arg> 透传参数给 C 编译器（可多次使用）
+
+帮助:
+  -h, --help    显示帮助
+  -v, --version 显示版本
+```
+
+> - 文件必须是 `*.tp` 文件；可传多个文件或一个目录（目录 = 递归收集全部 `.tp`，
+>   跳过 `vendor/`、`build/`、`.git/` 与任何以 `.` 开头的隐藏目录）
+> - 命令可省略（默认 `build`）
+> - 入口 = 含 `function main` 的文件（产物命名取入口文件，与参数顺序无关）
+
+## 命令
+
+```sh
+tphp build index.tp             # 单文件（build 为默认，可省略）
+tphp run index.tp               # 编译并立即运行
+
+tphp build index.tp config.tp ...   # 多文件（其余 *.tp 免 import 直接可见）
+tphp run .                      # 当前目录递归的全部 *.tp 文件
+```
+
+## 选项
+
+```sh
+tphp build index.tp -o out.exe      # 输出路径（C 源码与产物同目录）
+tphp build . --emit-c               # 只生成 C 源码（build/ 目录）
+tphp build index.tp --mem-stats     # 退出打印内存统计（leaks=N）
+tphp build main.tp -os linux -arch arm64   # → Linux arm64 静态 ELF（musl）
+tphp build main.tp --no-main        # 库模式：不生成 main()，只输出 C 源码
+```
+
+## 多文件与命名空间
+
+- 多文件合并编译为同一程序，符号免 import；入口 = 含 `function main` 的文件
+- 每文件最多一个 `namespace` 声明，须为文件第一条声明
+- **多文件编译时 namespace 必须与相对公共根目录的路径一致**
+  （全部输入的公共根目录为基准，如 `math/geometry.tp` → `namespace math;`）；
+  单文件编译不校验路径映射
+- 入口文件用 `use` 导入其他命名空间的类/函数/常量（支持 `as` 别名、
+  `function` / `const` 前缀与 `use A\{B, C as D, function f, const K}` 分组语法），
+  也可直接写全限定名
+
+## 安装库自动加载
+
+`use` 指向的命名空间若在**安装根 `lib/` 目录**下存在对应目录，编译器自动并入
+该目录的全部顶层 `.tp` 文件——用户只列自己的文件，无需手动携带库：
+
+```sh
+$ tphp main.tp                       # main.tp 里 use function Mylib\hello;
+$ tree lib/
+lib/
+  Mylib/
+    say.tp      # namespace Mylib;  function hello()...
+    c.tp        # namespace Mylib;  extern fn C_printf...（同 ns 跨文件免 import）
+```
+
+- **触发**：`use` / `use function` / `use const` 的全限定名按 ns 前缀逐段匹配
+  `lib/`（`use Mylib\hello` → `lib/Mylib/`；`use Mylib\Sub\f` → 再试 `lib/Mylib/Sub/`）；
+  库文件自身的 `use` 继续触发，**迭代至不动点**（支持库依赖库）
+- **根级单文件库**：前缀命中 `lib/<ns>.tp`（与目录同名的根级文件、不声明
+  namespace 的声明面）时一并载入，可与目录并存（如 `lib/Json/` + `lib/Json.tp`）
+- **根级全局标准库（查找顺序 #4）**：`lib/*.tp` 中**无 C payload**（不含
+  `#flag`/`#pkgconfig`）的根级文件**恒加载**——其全局函数/常量/类型免 `use`
+  直接可用（如 `lib/Sleep.tp` 的 `sleep`，规范 10 章查找顺序第 4 条）；
+  携带 payload 的根级文件（如 `lib/Json.tp`）仍由 `use` 触发——payload 只随
+  激活参与编译链接，不因恒加载而强行进产物。恒加载库的 C 桥接用**头文件
+  形式**：`#include` 不构成 payload，随库进生成代码（与 runtime static-inline
+  同一哲学，如 `lib/Sleep/sleep_impl.h`）
+- **C 源/头显式声明**：安装库携带的 `.c`/`.h` 不做目录隐式收集，由库 `.tp` 用
+  `#flag "path.c"` / `#include "path.h"` 声明（路径解析见规范 18 章；激活时
+  `lib/` 根自动进入 include 搜索路径）
+- **库文件校验**：namespace 映射以 **`lib/` 为根**独立校验（与用户文件的公共根
+  分开计算——安装根不在用户文件的路径上）
+- **分发**：`lib/` 以真文件随发布包分发（同 `runtime/`、`tcc/`，不进 phar），
+  定位走 `Paths::root()`（源码运行 = 仓库根，打包运行 = 可执行文件目录）
+- 非 `lib/` 下的 `use`（项目内多文件）仍由**显式列文件**覆盖；`use` 未命中且
+  未列文件时按既有规则报 undefined
+- **冲突规则：安装库优先**——用户公共根下出现与 `lib/` 同名的含 `.tp` 目录
+  即**编译错误**（`namespace conflict: ... the install library takes priority`），
+  不做静默合并或遮蔽：同 ns 双源下 `use` 永远解析到安装库，用户目录将不可达，
+  早失败好过命名遮蔽（类比 Rust crate 名冲突、Python 包遮蔽）
+- 机制属**编译器/工具链行为**（类比 C 的 `-I` 搜索路径），不改变 `use` 语法本身
+
+## Json 基础库
+
+`use Json;` 激活两部分（同上节自动加载机制）：
+
+- `lib/Json/` —— C payload（`yyjson.h/.c`），参与方式由 `lib/Json.tp` 显式声明
+- `lib/Json.tp` —— 根级单文件声明面（无 namespace），与 C 链接的代码全在这里：
+  - `#include "Json\yyjson.h"` —— 指令透传进生成 C；头文件**相对 `lib/` 根**引用
+    （激活时编译器自动加 `-I <安装根>/lib`——安装根动态、无法静态写进指令；
+    `\` 与 `/` 均可，编译器归一为 `/`）
+  - `#flag "Json\yyjson.c"` —— 相对**声明文件所在目录**解析为绝对路径，收集为
+    附加编译源参与编译链接；这是安装库携带 C 实现的**统一方式**（任何库同款写法）
+  - `extern fn C_yyjson_*` —— 按规范 18 章声明 yyjson 符号（C 符号 = 去 `C_` 前缀，
+    真实原型由头文件提供，`use Json;` 后用户代码亦可直接调用这些 extern）
+
+API 只有两个，由**编译器内建特判**实现（无对应类符号，Checker/Gen 直接识别
+`Json::` 静态调用）：
+
+```php
+use Json;
+
+struct User { public string $name; public int[] $ver; public bool $ok; }
+
+function main(): void {
+    $str = "{\"name\":\"Tiny\",\"ver\":[1,0,3],\"ok\":true}";
+    $doc:User = Json::decode($str) or { error(ERR); };  // 目标类型从赋值位推导
+    println($doc->name);
+    println(Json::encode($doc));         // 按实参静态类型分发（struct/class 单态）
+    println(Json::encode($doc, true));   // pretty
+}
+```
+
+- **decode 必须出现在带后置类型的赋值位**（`$x:T = Json::decode(...) [or {...}]`）：
+  目标类型无法推导（裸调用、无类型变量、非赋值位）即编译错误；失败语义即 15 章
+  `!T`——or 上下文走兜底块（`ERR` 为错误消息），不写 or 运行时 panic
+- **目标类型**：struct 或 class（单态直取零中间树；class 走 alloc+属性默认值，
+  不调用构造器）。字段类型白名单：bool / 整型（除 uint64）/ f32 / f64 / string /
+  struct / class / 数组 / `?T`（递归）；enum、接口、指针族、fn 等编译期拒绝
+- **映射规则**（运行时错误消息英文）：类型不符 → `field ver: expected int[], got string`；
+  缺字段且无默认值 → `missing required field ver`（有默认值用默认）；JSON 多余字段忽略；
+  嵌套 struct/class 递归；整型做 32 位范围检查，f64/f32 接受 JSON 整数与小数，
+  int 拒绝小数（`expected int, got number`）
+- **encode** 实参须为 struct/class 的**变量/属性/数组元素**（取址借用，临时值先落
+  变量）；第二个可选参数为 `bool` pretty；`Json\Value` 动态树不在首版范围
+- **实现**：按目标类型码发射 `tphp_json_chk/fill/decode/val/enc` 单态助手
+  （chk 零分配校验 + fill 不可失败填充，一次 parse 两遍树，错误路径零分配），
+  直接调 yyjson（头与 extern 声明面在 `lib/Json.tp`；`yyjson.c` 经自动加载链接）

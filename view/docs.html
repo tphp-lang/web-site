@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档 · TinyPHP</title>
+    <meta name="description" content="TinyPHP 官方文档：语法 18 章、类型系统、内存模型、标准库与编译流水线。">
+    <meta name="keywords" content="TinyPHP 文档, 语法, 类型系统, AOT, 编译器">
+    <link rel="icon" href="/TinyPHP.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <link rel="stylesheet" href="/prismjs/prism.css">
+    <link rel="stylesheet" href="/bunny/bunny.css">
+    <link rel="stylesheet" href="/ext/markdown.css">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/prismjs/prism.js"></script>
+    <script src="/prismjs/components/prism-php.min.js"></script>
+    <script src="/prismjs/components/prism-bash.min.js"></script>
+    <script src="/prismjs/components/prism-c.min.js"></script>
+    <script src="/bunny/bunny.js"></script>
+    <script src="/ext/markdown.js"></script>
+    <script src="/js/site.js"></script>
+</head>
+
+<body>
+    <!-- ============ 导航 ============ -->
+    <header class="site-header">
+        <div hx-ext="bny-nav" nav-color="white">
+            <div class="head">
+                <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
+                    <span class="brand-mark">T/</span>
+                    <span>TinyPHP</span>
+                    <span class="nav-version">v0.3</span>
+                </a>
+            </div>
+            <ul class="menu">
+                <li><a class="trigger" href="/" data-nav="/"><i class="bny-icon icon-home"></i><span>首页</span></a></li>
+                <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
+                <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
+                <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
+                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                </a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="site-container">
+                <span class="eyebrow">Documentation</span>
+                <h1 class="section-title">文档</h1>
+                <p class="section-subtitle" style="margin-left:0">从语法速览到编译流水线，按需查阅；内容由 TinyPHP 服务端实时提供。</p>
+            </div>
+        </section>
+
+        <section class="section section--tight">
+            <div class="site-container">
+                <button type="button" class="docs-menu-toggle" id="docs-menu-toggle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    打开目录
+                </button>
+
+                <div class="docs-layout">
+                    <!-- 目录：bny-md 扩展在响应阶段把 Markdown 渲染为 bunny-ui 样式 -->
+                    <aside class="docs-sidebar" id="docs-drawer">
+                        <div class="group-title">Guides · 指南</div>
+                        <a data-slug="guide" hx-get="/md/guide" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-book"></i>语法速览</a>
+                        <a data-slug="function" hx-get="/md/function" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api"></i>内置函数</a>
+                        <a data-slug="closure" hx-get="/md/closure" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-code"></i>闭包</a>
+                        <a data-slug="type" hx-get="/md/type" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>类型系统</a>
+                        <a data-slug="memory" hx-get="/md/memory" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cluster"></i>内存模型</a>
+
+                        <div class="group-title">Grammar · 语法 18 章</div>
+                        <a data-slug="syntax" hx-get="/md/syntax" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>01 语法</a>
+                        <a data-slug="hello" hx-get="/md/hello" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>02 Hello World</a>
+                        <a data-slug="variables" hx-get="/md/variables" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>03 变量</a>
+                        <a data-slug="functions" hx-get="/md/functions" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>04 函数</a>
+                        <a data-slug="basic-types" hx-get="/md/basic-types" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>05 基本类型</a>
+                        <a data-slug="strings" hx-get="/md/strings" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>06 字符串</a>
+                        <a data-slug="constants" hx-get="/md/constants" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>07 常量</a>
+                        <a data-slug="arrays" hx-get="/md/arrays" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>08 数组</a>
+                        <a data-slug="control-flow" hx-get="/md/control-flow" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>09 控制流</a>
+                        <a data-slug="namespace" hx-get="/md/namespace" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>10 命名空间</a>
+                        <a data-slug="enum" hx-get="/md/enum" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>11 枚举对象</a>
+                        <a data-slug="class" hx-get="/md/class" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>12 类与对象</a>
+                        <a data-slug="interfaces" hx-get="/md/interfaces" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>13 接口</a>
+                        <a data-slug="nullable" hx-get="/md/nullable" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>14 可空类型</a>
+                        <a data-slug="error-handling" hx-get="/md/error-handling" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>15 错误处理</a>
+                        <a data-slug="operators" hx-get="/md/operators" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>16 运算符</a>
+                        <a data-slug="struct" hx-get="/md/struct" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>17 结构体</a>
+                        <a data-slug="c-interop" hx-get="/md/c-interop" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>18 C 互操作</a>
+
+                        <div class="group-title">Library · 标准库</div>
+                        <a data-slug="http" hx-get="/md/http" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cloud-server"></i>Http 服务</a>
+                        <a data-slug="json" hx-get="/md/json" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api-fill"></i>Json</a>
+                        <a data-slug="sleep" hx-get="/md/sleep" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-calendar"></i>Sleep</a>
+                        <a data-slug="os" hx-get="/md/os" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-laptop"></i>Os</a>
+
+                        <div class="group-title">Ops · 工程化</div>
+                        <a data-slug="compiler" hx-get="/md/compiler" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-setting-fill"></i>编译器</a>
+                        <a data-slug="release" hx-get="/md/release" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-deploymentunit"></i>打包分发</a>
+                    </aside>
+
+                    <div>
+                        <div id="docs-loading" hx-ext="bny-skeleton" skeleton-sketch="title x1, text x4, text x2 short" style="display:none;margin-bottom:24px"></div>
+                        <article class="docs-content" id="docs-view">
+                            <div class="bny-skeleton bny-skeleton-title"></div>
+                            <div class="bny-skeleton bny-skeleton-text"></div>
+                            <div class="bny-skeleton bny-skeleton-text"></div>
+                            <div class="bny-skeleton bny-skeleton-text short"></div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" hx-get="/partial/footer" hx-trigger="load"></footer>
+    <div id="bny-backtop" top="320" title="回到顶部"><i class="bny-icon icon-arrowup"></i></div>
+</body>
+
+</html>

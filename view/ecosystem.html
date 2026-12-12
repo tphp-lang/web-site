@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生态 · TinyPHP</title>
+    <meta name="description" content="TinyPHP 生态：编译器、Bunny-UI 组件库、注解路由、Workerman 运行时与跨平台窗口方案。">
+    <meta name="keywords" content="TinyPHP 生态, Bunny-UI, Workerman, PebView, 注解路由">
+    <link rel="icon" href="/TinyPHP.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <link rel="stylesheet" href="/prismjs/prism.css">
+    <link rel="stylesheet" href="/bunny/bunny.css">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/prismjs/prism.js"></script>
+    <script src="/prismjs/components/prism-bash.min.js"></script>
+    <script src="/bunny/bunny.js"></script>
+    <script src="/js/site.js"></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <div hx-ext="bny-nav" nav-color="white">
+            <div class="head">
+                <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
+                    <span class="brand-mark">T/</span>
+                    <span>TinyPHP</span>
+                    <span class="nav-version">v0.3</span>
+                </a>
+            </div>
+            <ul class="menu">
+                <li><a class="trigger" href="/" data-nav="/"><i class="bny-icon icon-home"></i><span>首页</span></a></li>
+                <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
+                <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
+                <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
+                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                </a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="site-container">
+                <span class="eyebrow">Ecosystem</span>
+                <h1 class="section-title">围绕编译器的<span class="text-gradient">工程生态</span></h1>
+                <p class="section-subtitle" style="margin-left:0">从 UI 组件到服务端运行时，一套面向真实项目的开源工具链。</p>
+            </div>
+        </section>
+
+        <section class="section section--tight">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Projects</span>
+                    <h2 class="section-title">项目矩阵</h2>
+                    <p class="section-subtitle">每个项目解决一个明确的问题，彼此通过简单契约协作。</p>
+                </div>
+                <div class="eco-grid">
+                    <div class="bny-card eco-card reveal" card-model="transition">
+                        <div class="eco-icon"><i class="bny-icon icon-thunderbolt-fill"></i></div>
+                        <div>
+                            <h3>TinyPHP 编译器</h3>
+                            <p>本项目核心：一门编译型语言 → C → 原生二进制，零运行时、跨平台、可交叉编译。</p>
+                            <a class="bny-btn" btn-size="sm" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer">查看源码</a>
+                        </div>
+                    </div>
+                    <div class="bny-card eco-card reveal" card-model="transition" style="animation-delay:60ms">
+                        <div class="eco-icon"><i class="bny-icon icon-bunny"></i></div>
+                        <div>
+                            <h3>Bunny-UI</h3>
+                            <p>基于 HTMX 的声明式 Web UI 组件库：导航、卡片、标签页、表格、上传、选择框与 Markdown 扩展。</p>
+                            <a class="bny-btn" btn-size="sm" href="https://github.com/workbunny/bunny.ui" target="_blank" rel="noopener noreferrer">查看源码</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Toolchain</span>
+                    <h2 class="section-title">命令行，一步到位</h2>
+                    <p class="section-subtitle">构建、交叉编译与回归测试，共用同一条工具链。</p>
+                </div>
+                <div class="showcase-panel reveal">
+                    <div hx-ext="bny-tab" index="0">
+                        <ul class="head"><li>构建</li><li>交叉编译</li><li>测试</li></ul>
+                        <div class="body">
+                            <div><pre hx-ext="bny-code" code-mode="prismjs" code-lang="bash"><code>$ tphp build main.tp -o site.exe
+Generated C source: main.c
+&gt; tcc -o site.exe -O2 main.c
+Build finished: site.exe</code></pre></div>
+                            <div><pre hx-ext="bny-code" code-mode="prismjs" code-lang="bash"><code># Linux arm64 静态 ELF
+$ tphp build main.tp -os linux -arch arm64
+
+# Windows 32 位
+$ tphp build main.tp -os windows -arch i386</code></pre></div>
+                            <div><pre hx-ext="bny-code" code-mode="prismjs" code-lang="bash"><code>$ php tests/run.php
+# 全量用例断言 leaks=0
+$ php tests/cross.php   # 交叉编译回归</code></pre></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:0">
+            <div class="site-container">
+                <div class="section-head reveal">
+                    <span class="eyebrow">Roadmap</span>
+                    <h2 class="section-title">持续演进</h2>
+                </div>
+                <div class="eco-grid reveal">
+                    <div class="bny-card" style="margin:0;padding:28px;border:1px solid var(--site-border);background:var(--site-surface)">
+                        <div class="bny-timeline">
+                            <div class="bny-timeline-item is-success">
+                                <span class="bny-timeline-node"></span>
+                                <div class="bny-timestamp">已交付</div>
+                                <div class="bny-timeline-title">Phase 1 · 基础函数</div>
+                                <div class="bny-timeline-content">字符串、数学、数组、类型转换等核心内置函数</div>
+                            </div>
+                            <div class="bny-timeline-item is-success">
+                                <span class="bny-timeline-node"></span>
+                                <div class="bny-timestamp">已交付</div>
+                                <div class="bny-timeline-title">Phase 2 · 算法与数据结构</div>
+                                <div class="bny-timeline-content">排序、哈希、序列化与常用容器</div>
+                            </div>
+                            <div class="bny-timeline-item is-primary">
+                                <span class="bny-timeline-node"></span>
+                                <div class="bny-timestamp">进行中</div>
+                                <div class="bny-timeline-title">Phase 3 · 外部库绑定</div>
+                                <div class="bny-timeline-content">HTTP、JSON、加密与图形库的编译期绑定</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="about-prose reveal" style="animation-delay:80ms">
+                        <h3>参与贡献</h3>
+                        <p>所有项目均使用 MIT 许可证。issue、文档修正与真实基准数据比空泛的提议更有价值。</p>
+                        <div class="hero-actions" style="margin-top:24px">
+                            <a class="bny-btn" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-github-fill"></i> 提交 Issue</a>
+                            <a class="bny-btn" btn-model="border" href="/docs#compiler"><i class="bny-icon icon-read"></i> 阅读编译器文档</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" hx-get="/partial/footer" hx-trigger="load"></footer>
+    <div id="bny-backtop" top="320" title="回到顶部"><i class="bny-icon icon-arrowup"></i></div>
+</body>
+
+</html>

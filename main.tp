@@ -1,0 +1,109 @@
+use Http\Web;
+use Http\Request;
+use Http\Response;
+use function Os\readFile;
+
+/**
+ * 渲染 HTML 视图
+ * @param string $name 视图名称（view/ 下的文件名，不含扩展名）
+ * @return Response 响应对象
+ */
+function view(string $name): Response
+{
+    $file = TPHP_USE + PATH_SEP + "view" + PATH_SEP + $name + ".html";
+    return new Response(
+        200,
+        readFile($file) or { "<h1>页面不存在</h1>" },
+        "text/html; charset=utf-8"
+    );
+}
+
+/**
+ * 文档 slug → 实际 md 文件路径（相对 TPHP_USE）
+ * 使用固定白名单，避免路由参数带来任意路径读取
+ */
+function docFile(string $slug): string
+{
+    return match ($slug) {
+        // 指南
+        "guide"          => "doc" + PATH_SEP + "guide" + PATH_SEP + "grammar.md",
+        "function"       => "doc" + PATH_SEP + "guide" + PATH_SEP + "function.md",
+        "closure"        => "doc" + PATH_SEP + "guide" + PATH_SEP + "closure.md",
+        "type"           => "doc" + PATH_SEP + "guide" + PATH_SEP + "type.md",
+        "memory"         => "doc" + PATH_SEP + "guide" + PATH_SEP + "memory.md",
+        // 语法 18 章
+        "syntax"         => "doc" + PATH_SEP + "grammar" + PATH_SEP + "01-syntax.md",
+        "hello"          => "doc" + PATH_SEP + "grammar" + PATH_SEP + "02-hello-world.md",
+        "variables"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "03-variables.md",
+        "functions"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "04-functions.md",
+        "basic-types"    => "doc" + PATH_SEP + "grammar" + PATH_SEP + "05-basic-types.md",
+        "strings"        => "doc" + PATH_SEP + "grammar" + PATH_SEP + "06-strings.md",
+        "constants"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "07-constants.md",
+        "arrays"         => "doc" + PATH_SEP + "grammar" + PATH_SEP + "08-arrays.md",
+        "control-flow"   => "doc" + PATH_SEP + "grammar" + PATH_SEP + "09-control-flow.md",
+        "namespace"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "10-namespace.md",
+        "enum"           => "doc" + PATH_SEP + "grammar" + PATH_SEP + "11-enum.md",
+        "class"          => "doc" + PATH_SEP + "grammar" + PATH_SEP + "12-class.md",
+        "interfaces"     => "doc" + PATH_SEP + "grammar" + PATH_SEP + "13-interfaces.md",
+        "nullable"       => "doc" + PATH_SEP + "grammar" + PATH_SEP + "14-nullable.md",
+        "error-handling" => "doc" + PATH_SEP + "grammar" + PATH_SEP + "15-error-handling.md",
+        "operators"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "16-operators.md",
+        "struct"         => "doc" + PATH_SEP + "grammar" + PATH_SEP + "17-struct.md",
+        "c-interop"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "18-c-interop.md",
+        // 标准库与运维
+        "http"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Http.md",
+        "json"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Json.md",
+        "sleep"          => "doc" + PATH_SEP + "modules" + PATH_SEP + "Sleep.md",
+        "os"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "os.md",
+        "compiler"       => "doc" + PATH_SEP + "ops" + PATH_SEP + "compiler.md",
+        "release"        => "doc" + PATH_SEP + "ops" + PATH_SEP + "release.md",
+        else             => "",
+    };
+}
+
+function main(): void
+{
+    $port = 8080;
+    $assets = TPHP_USE + PATH_SEP + "assets";
+
+    $web = new Web($port, $assets);
+
+    // ---------- 页面路由 ----------
+    $web->route("/", function (Request $req): Response {
+        return view("index");
+    })->route("/docs", function (Request $req): Response {
+        return view("docs");
+    })->route("/ecosystem", function (Request $req): Response {
+        return view("ecosystem");
+    })->route("/about", function (Request $req): Response {
+        return view("about");
+    });
+
+    // ---------- 公共片段（HTMX 注入） ----------
+    $web->route("/partial/footer", function (Request $req): Response {
+        return view("footer");
+    });
+
+    // ---------- 文档 Markdown：由 bny-md 扩展在浏览器端渲染 ----------
+    $web->route("/md/:slug", function (Request $req): Response {
+        $slug = $req->param("slug") or { "" };
+        $relative = docFile($slug);
+        if ($relative == "") {
+            return new Response(404, "# 文档不存在\n", "text/markdown; charset=utf-8");
+        }
+        $file = TPHP_USE + PATH_SEP + $relative;
+        return new Response(
+            200,
+            readFile($file) or { "# 文档读取失败\n" },
+            "text/markdown; charset=utf-8"
+        );
+    });
+
+    // ---------- 健康检查 ----------
+    $web->route("/health", function (Request $req): Response {
+        return Response::json("{\"status\":\"ok\",\"engine\":\"TinyPHP\"}");
+    });
+
+    println("TinyPHP site running on http://localhost:" + strval($port));
+    $web->run();
+}

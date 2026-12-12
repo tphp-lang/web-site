@@ -1,346 +1,152 @@
-/* ============================================================
-   site.js — 主题切换 + 导航高亮同步（全局共享）
-   依赖 bunny-ui (htmx / bny)；代码高亮由 prismjs 负责（bny-code 组件）
-   ============================================================ */
+/* TinyPHP 官网交互补齐：主题切换 / 导航态 / 文档目录（bunny-ui 组件粘合层） */
 (function () {
     'use strict';
 
-    var STORAGE_KEY = 'tphp-theme';
-    var MODE_LABEL = { auto: '跟随系统', light: '亮色', dark: '暗色' };
+    var THEME_KEY = 'tphp-theme';
 
-    /* ---------- 主题切换（二态直接切换） ---------- */
-    function getStoredMode() {
-        var v;
-        try { v = localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
-        return (v === 'light' || v === 'dark' || v === 'auto') ? v : null;
+    function store(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* 隐私模式下忽略 */ }
     }
 
-    function setStoredMode(val) {
-        try { localStorage.setItem(STORAGE_KEY, val); } catch (e) { /* ignore */ }
+    function read(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
     }
 
-    function systemPrefersDark() {
-        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    }
-
-    // 把模式解析为实际要应用的主题
-    function resolveTheme(mode) {
-        if (mode === 'light' || mode === 'dark') return mode;
-        return systemPrefersDark() ? 'dark' : 'light';   // auto
-    }
-
-    function applyTheme(mode) {
-        var root = document.documentElement;
-        if (resolveTheme(mode) === 'dark') root.classList.add('dark');
-        else root.classList.remove('dark');
-        updateModeBtn(mode);
-    }
-
-    function currentResolvedTheme() {
-        return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    }
-
-    // 二态切换：切到当前显示效果的反面
-    function cycleMode() {
-        var cur = currentResolvedTheme();
-        var next = cur === 'dark' ? 'light' : 'dark';
-        setStoredMode(next);
-        applyTheme(next);
-    }
-
-    // 更新按钮 title，让用户知道当前模式
-    function updateModeBtn(mode) {
-        var btn = document.getElementById('mode-btn');
+    /* ---------- 主题切换（脚本在 head，事件委托不依赖 DOM 就绪） ---------- */
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('#mode-btn');
         if (!btn) return;
-        var m = mode || getStoredMode() || 'auto';
-        var resolved = (m === 'auto') ? '（当前：' + MODE_LABEL[currentResolvedTheme()] + '）' : '';
-        btn.setAttribute('title', MODE_LABEL[m] + resolved + ' — 点击切换');
-    }
-
-    /* ---------- 导航高亮同步 ---------- */
-    function activeFileName(evt) {
-        // 优先：SPA 导航事件中的实际 URL（pushState 前触发，location 还是旧值）
-        if (evt && evt.detail && evt.detail.url) {
-            try {
-                var u = new URL(evt.detail.url, location.origin);
-                var p = u.pathname.split('/').pop();
-                if (p) {
-                    // docs 子页面（如 syntax.html）归到 docs.html，保持顶部"文档"高亮
-                    if (u.pathname.indexOf('/docs/') === 0 && p !== 'docs.html') return 'docs.html';
-                    return p;
-                }
-            } catch (e) { /* ignore */ }
+        var dark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', dark);
+        store(THEME_KEY, dark ? 'dark' : 'light');
+        if (window.bny && typeof bny.alert === 'function') {
+            bny.alert(dark ? '已切换至暗色模式' : '已切换至亮色模式');
         }
-        var path = location.pathname.split('/').pop();
-        if (!path) return 'index.html';
-        return path;
-    }
+    });
 
-    function syncNavActive(evt) {
-        var current = activeFileName(evt);
-        var nav = document.querySelector('.site-header [hx-ext~="bny-nav"]');
-        if (!nav) return;
-        var triggers = nav.querySelectorAll('.menu a.trigger[href]');
-        triggers.forEach(function (a) {
-            var href = (a.getAttribute('href') || '').split('/').pop();
-            // 跳过 javascript:void(0) 与外链
-            if (!href || href.indexOf('javascript') === 0 || a.hasAttribute('bny-spa-skip')) {
-                a.classList.remove('active');
-                return;
-            }
-            if (href === current) a.classList.add('active');
-            else a.classList.remove('active');
-        });
-    }
-
-    /* ---------- 初始化主题按钮 ---------- */
-    function initModeBtn() {
-        var btn = document.getElementById('mode-btn');
-        if (!btn) return;
-        updateModeBtn();   // 设置 title
-        if (btn._tphpMode) return;
-        btn._tphpMode = true;
-        // 事件委托：在 document 捕获阶段拦截，确保最先执行
-        document.addEventListener('click', function (e) {
-            var target = e.target.closest('#mode-btn');
-            if (!target) return;
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            cycleMode();
-        }, true);
-    }
-
-    /* ---------- 移动端导航：点击链接后自动收起 ---------- */
-    function initMobileNavAutoCollapse() {
-        var nav = document.querySelector('.site-header [hx-ext~="bny-nav"]');
-        if (!nav || nav._tphpAutoCollapse) return;
-        nav._tphpAutoCollapse = true;
-        nav.addEventListener('click', function (e) {
-            var link = e.target.closest('.menu a.trigger[href]');
-            if (!link) return;
-            // 仅在移动端展开态下收起
-            if (nav.hasAttribute('collapsed')) {
-                // 延迟收起，让跳转/SPA 先触发
-                setTimeout(function () { nav.removeAttribute('collapsed'); }, 150);
+    function init() {
+        /* ---------- 顶部导航当前项 ---------- */
+        var path = location.pathname.replace(/\/+$/, '') || '/';
+        document.querySelectorAll('[data-nav]').forEach(function (a) {
+            var target = a.getAttribute('data-nav');
+            if ((target === '/' && path === '/') || (target !== '/' && path.indexOf(target) === 0)) {
+                a.classList.add('active');
             }
         });
-    }
 
-    /* ---------- 文档页目录：移动端用 BunnyUI bny-page 弹窗（左上角） ---------- */
-    // PC 端：左侧内联 .docs-sidebar 直接显示，无需弹窗。
-    // 移动端（≤992px）：点击左上角按钮 → bny.page() 弹出目录，跳转后自动关闭。
-    // 用框架组件而非手写 fixed 抽屉，规避 SPA 重渲染后事件绑定丢失导致按钮失效的问题。
-    function initDocsDrawer() {
-        var toggle = document.getElementById('docs-menu-toggle');
-        if (!toggle || toggle._tphpDocsBound) return;
-        toggle._tphpDocsBound = true;
+        var sidebar = document.querySelector('.docs-sidebar');
+        if (sidebar) initDocs(sidebar);
 
-        var mq = window.matchMedia('(max-width: 992px)');
-
-        toggle.addEventListener('click', function (e) {
-            e.preventDefault();
-            // 仅移动端走弹窗；PC 端按钮隐藏，此处不会被点到
-            if (!mq.matches) return;
-            if (typeof bny === 'undefined' || typeof bny.page !== 'function') {
-                console.warn('[docs] bny.page 不可用，无法弹出文档目录');
-                return;
-            }
-            var menu = document.querySelector('.docs-sidebar .docs-menu');
-            if (!menu) return;
-            // 同步当前 active 高亮（clone 内联侧栏的 innerHTML）
-            var html = '<nav class="docs-menu docs-menu--popup">' + menu.innerHTML + '</nav>';
-            bny.page(html, {
-                title: false,
-                offset: "left",            // 左上角、sticky header 之下
-                width: '300px',
-                height: '100%',
-                shade: true,                       // 自带全屏遮罩，点击关闭
-                anim: 'left'
+        // 用户未显式选择时跟随系统主题
+        if (window.matchMedia) {
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+                if (read(THEME_KEY) === 'light' || read(THEME_KEY) === 'dark') return;
+                document.documentElement.classList.toggle('dark', e.matches);
             });
-            // 让弹窗内链接被 bny-spa 的 document 委托正确拦截（保险）
-            var pages = document.querySelectorAll('.bny-page');
-            var last = pages[pages.length - 1];
-            if (last && window.htmx && htmx.process) htmx.process(last);
+        }
+    }
+
+    function initDocs(sidebar) {
+        var links = Array.prototype.slice.call(sidebar.querySelectorAll('[data-slug]'));
+
+        // markdown 扩展输出的 pre 携带 mode/lang 旧属性，
+        // bny-code 读取的是 code-mode/code-lang —— 此处用 Prism 直接补高亮
+        function highlightMarkdownCode(root) {
+            if (!window.Prism) return;
+            var alias = { sh: 'bash', shell: 'bash', console: 'bash' };
+            root.querySelectorAll('pre[mode="prismjs"]').forEach(function (pre) {
+                var code = pre.querySelector('code');
+                if (!code || code.getAttribute('data-highlighted')) return;
+                var lang = alias[pre.getAttribute('lang')] || pre.getAttribute('lang') || '';
+                if (!lang || !Prism.languages[lang]) return;
+                code.innerHTML = Prism.highlight(code.textContent, Prism.languages[lang], lang);
+                code.setAttribute('data-highlighted', 'yes');
+            });
+        }
+
+        function activate(slug) {
+            links.forEach(function (a) {
+                a.classList.toggle('active', a.getAttribute('data-slug') === slug);
+            });
+            if (location.hash !== '#' + slug) {
+                history.replaceState(null, '', location.pathname + '#' + slug);
+            }
+        }
+
+        links.forEach(function (a) {
+            a.addEventListener('click', function () {
+                activate(a.getAttribute('data-slug'));
+            });
         });
 
-        // SPA 文档子页加载完成后，关闭含目录的 bny-page 弹窗（整个会话只绑一次）
-        if (!document._tphpDocsLoadedBound) {
-            document._tphpDocsLoadedBound = true;
-            document.addEventListener('bny:spa:loaded', function () {
-                document.querySelectorAll('.bny-page .close-btn').forEach(function (btn) {
-                    var page = btn.closest('.bny-page');
-                    if (page && page.querySelector('.docs-menu')) btn.click();
+        var initial = location.hash.replace('#', '') || 'guide';
+        if (!links.some(function (a) { return a.getAttribute('data-slug') === initial; })) {
+            initial = 'guide';
+        }
+        var target = links.filter(function (a) { return a.getAttribute('data-slug') === initial; })[0];
+        var booted = false;
+        function boot() {
+            if (booted || !target) return;
+            booted = true;
+            // 以链接为 source 发起请求，保留 hx-ext="bny-md" 的响应转换
+            if (window.htmx && typeof htmx.ajax === 'function') {
+                htmx.ajax('GET', target.getAttribute('hx-get'), {
+                    target: '#docs-view', swap: 'innerHTML', source: target
+                });
+            } else {
+                target.click();
+            }
+        }
+        // htmx 处理到该链接时立即加载；兜底定时器应对事件错失
+        document.body.addEventListener('htmx:load', function (e) {
+            if (e.target === target) boot();
+        });
+        setTimeout(boot, 600);
+
+        // 移动端：用 bny-page 弹出目录
+        var toggle = document.getElementById('docs-menu-toggle');
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                var page = bny.page(sidebar.innerHTML, { title: '文档目录', width: '320px' });
+                htmx.process(page);
+                page.addEventListener('click', function (e) {
+                    var a = e.target.closest('[data-slug]');
+                    if (a) {
+                        activate(a.getAttribute('data-slug'));
+                        setTimeout(function () {
+                            var close = page.querySelector('.close-btn, [class*="close"]');
+                            if (close) close.click();
+                        }, 40);
+                    }
                 });
             });
         }
-    }
 
-    /* ---------- 文档页左侧菜单高亮 ---------- */
-    // SPA 导航时事件在 pushState 前触发，hash 还是旧值，需从 evt.detail.url 取实际 URL
-    function syncDocsSidebarActive(evt) {
-        var menu = document.querySelector('.docs-menu');
-        if (!menu) return;
-
-        var currentPath = '';
-        // 优先：SPA 导航事件中的实际 URL
-        if (evt && evt.detail && evt.detail.url) {
-            try {
-                var u = new URL(evt.detail.url, location.origin);
-                currentPath = u.pathname.replace(/^\//, '');
-            } catch (e) { currentPath = ''; }
-        }
-        // 回退：首次加载/刷新时从 hash 提取
-        if (!currentPath) {
-            currentPath = 'docs/quickstart.md';
-            if (location.hash && location.hash.length > 1 && location.hash.charAt(1) === '/') {
-                currentPath = location.hash.substring(1).replace(/^\//, '');
+        // 响应交换后同步目录高亮并补代码高亮
+        document.body.addEventListener('htmx:afterSwap', function (e) {
+            if (e.detail && e.detail.target && e.detail.target.id === 'docs-view') {
+                var reqSlug = (e.detail.requestConfig && e.detail.requestConfig.path) || '';
+                var slug = reqSlug.split('/').pop().replace(/\.md$/, '');
+                if (slug) activate(slug);
+                // bny-code 在 afterSwap 之后才生成 code 节点，稍等一拍再补高亮
+                var view = e.detail.target;
+                setTimeout(function () { highlightMarkdownCode(view); }, 60);
+                setTimeout(function () { highlightMarkdownCode(view); }, 220);
             }
-        }
+        });
 
-        menu.querySelectorAll('a[href]').forEach(function (a) {
-            var href = (a.getAttribute('href') || '').replace(/^\//, '');
-            // 精确匹配或在路径边界处结尾，兼容子路径部署；
-            // 不能用 indexOf(href)===len-href.length —— 当 href 非子串时 indexOf 为 -1，
-            // 若 href.length 恰比 currentPath 长 1 会误判为真（off-by-one）
-            var match = href && (currentPath === href || currentPath.endsWith('/' + href));
-            if (match) a.classList.add('active');
-            else a.classList.remove('active');
+        // 兜底：pre 节点处理完成后立即尝试（错过 afterSwap 时序也能补上）
+        document.body.addEventListener('htmx:afterProcessNode', function (e) {
+            var t = e.target;
+            if (t && t.tagName === 'PRE' && t.closest && t.closest('#docs-view')) {
+                setTimeout(function () { highlightMarkdownCode(t.closest('#docs-view')); }, 40);
+            }
         });
     }
 
-    /* ---------- 文档子视口自动导航 ---------- */
-    // hash 模式下，根据地址栏 hash 自动加载对应文档子页面
-    // 场景：
-    //   1. 直接访问 docs.html（无 hash）→ 加载默认 quickstart.html
-    //   2. 刷新 docs.html#/docs/syntax.html → 加载 syntax.html
-    //   3. 从其他页面刷新 xxx.html#/docs/syntax.html → 先导航到 docs.html 框架，再加载 syntax.html
-    //   4. 用户在 docs 页面点击其他导航（如首页）→ 不应触发自动导航
-    var _pendingDocsHash = '';  // 跨页面导航时暂存目标 hash
-
-    /**
-     * 判断 docs-view 是否已有真实内容（排除初始 loading 占位）
-     */
-    function docsViewHasContent(view) {
-        if (!view) return false;
-        if (view.children.length === 0) return false;
-        // 只有一个 loading 占位时不算有内容
-        if (view.children.length === 1 && view.querySelector('.docs-loading')) return false;
-        return true;
-    }
-
-    function initDocsAutoNav(evt) {
-        var docsView = document.getElementById('docs-view');
-
-        // SPA 导航事件（用户点击或自动导航触发的交换）
-        // 注意：此时 location.hash 还是旧值（pushState 在 swapContent 之后执行），
-        // 必须用 evt.detail.url 判断实际导航目标，否则会误判
-        if (evt && evt.detail && evt.detail.url) {
-            var u = new URL(evt.detail.url, location.origin);
-            var fileName = u.pathname.split('/').pop();
-            // 只有导航到 docs.html 框架时，才需要自动加载子页面
-            if (fileName !== 'docs.html') return;
-            if (!docsView) return;
-            if (docsViewHasContent(docsView)) return;
-            if (docsView.getAttribute('data-auto-nav')) return;
-
-            // 确定目标子页面：优先用 _pendingDocsHash，最后默认 quickstart
-            var targetHref = _pendingDocsHash || 'docs/quickstart.md';
-            _pendingDocsHash = '';
-
-            var link = document.querySelector('.docs-menu a[href="' + targetHref + '"]');
-            if (!link) return;
-
-            docsView.setAttribute('data-auto-nav', '1');
-            if (bny.spaReplaceNext) bny.spaReplaceNext();
-            link.click();
-            return;
-        }
-
-        // 首次加载（DOMReady，无 evt）→ 用 location.hash 判断
-        var hash = location.hash;
-        var hashPath = '';
-        if (hash && hash.length > 1 && hash.charAt(1) === '/') {
-            hashPath = hash.substring(1).replace(/^\//, ''); // 如 docs/syntax.html
-        }
-        var isDocsSubPage = hashPath.indexOf('docs/') === 0 && hashPath !== 'docs.html';
-
-        // 场景 3：hash 指向 docs 子页面，但当前不在 docs 框架 → 先导航到 docs.html
-        if (isDocsSubPage && !docsView) {
-            // popstate 期间跳过，避免与浏览器后退冲突
-            if (bny.spaIsPopstate && bny.spaIsPopstate()) return;
-            var docsLink = document.querySelector('.site-header .menu a[href="docs.html"]');
-            if (!docsLink) return;
-            _pendingDocsHash = hashPath;  // 暂存目标，导航到 docs.html 后使用
-            if (bny.spaReplaceNext) bny.spaReplaceNext();
-            docsLink.click();
-            return;
-        }
-
-        // 场景 1/2：在 docs 框架，加载子页面
-        if (!docsView) return;
-        if (docsViewHasContent(docsView)) return;
-        if (docsView.getAttribute('data-auto-nav')) return;
-
-        var targetHref2 = 'docs/quickstart.md';
-        if (isDocsSubPage) {
-            targetHref2 = hashPath;
-        }
-
-        var link2 = document.querySelector('.docs-menu a[href="' + targetHref2 + '"]');
-        if (!link2) return;
-
-        docsView.setAttribute('data-auto-nav', '1');
-        if (bny.spaReplaceNext) bny.spaReplaceNext();
-        link2.click();
-    }
-
-    /* ---------- 页面（含 SPA 切换后）初始化 ---------- */
-    function onPageReady(evt) {
-        // 清除自动导航标记（导航已完成，允许下次自动导航）
-        var docsView = document.getElementById('docs-view');
-        if (docsView) docsView.removeAttribute('data-auto-nav');
-
-        syncNavActive(evt);
-        syncDocsSidebarActive(evt);
-        initModeBtn();
-        initMobileNavAutoCollapse();
-        initDocsDrawer();
-        triggerSpaFadeIn();
-        // 文档子视口自动导航（根据 hash 恢复子页面）
-        initDocsAutoNav(evt);
-    }
-
-    /* ---------- SPA 切换淡入动画（优先子视口） ---------- */
-    function triggerSpaFadeIn() {
-        var view = document.querySelector('#docs-view') || document.querySelector('[bny-view]');
-        if (!view) return;
-        view.classList.remove('spa-enter');
-        void view.offsetWidth;  // 强制重排，使 animation 重新触发
-        view.classList.add('spa-enter');
-    }
-
-    // DOMContentLoaded
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onPageReady);
+        document.addEventListener('DOMContentLoaded', init);
     } else {
-        onPageReady();
-    }
-
-    // SPA 内容交换完成（绑在 document 上，视口交换后不丢失）
-    function bindSpaLoaded() {
-        if (document._tphpSpaBound) return;
-        document._tphpSpaBound = true;
-        document.addEventListener('bny:spa:loaded', onPageReady);
-    }
-    bindSpaLoaded();
-    // 兜底：若 bny-view 晚于本脚本就绪
-    document.addEventListener('DOMContentLoaded', bindSpaLoaded);
-
-    // 监听系统主题变化（仅在 auto 模式下实时跟随）
-    if (window.matchMedia) {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-            var mode = getStoredMode() || 'auto';
-            if (mode === 'auto') applyTheme('auto');
-        });
+        init();
     }
 })();

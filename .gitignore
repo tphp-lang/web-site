@@ -1,3 +1,5 @@
+*.exe
+build/
+main.c
 .vscode
-.workbuddy
-.trae
+.workbuddy/
