@@ -47,7 +47,7 @@
                 <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
                 <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
                 <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
-                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
                 <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
                     <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
@@ -73,13 +73,13 @@
                     </p>
                     <div class="hero-actions">
                         <a class="bny-btn" href="/docs"><i class="bny-icon icon-book"></i> 快速开始</a>
-                        <a class="bny-btn" btn-model="border" href="https://github.com/KingBes/TinyPHP/releases" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-download"></i> 下载编译器</a>
+                        <a class="bny-btn" btn-model="border" href="https://github.com/tphp-lang/TinyPHP/releases" target="_blank" rel="noopener noreferrer"><i class="bny-icon icon-download"></i> 下载编译器</a>
                     </div>
                     <div class="hero-metrics">
-                        <div class="hero-metric" tip="计算密集场景，GCC/Clang -O2 相对 PHP 8.5 的吞吐倍数"><span class="num">300–500×</span><span class="label">计算性能</span></div>
+                        <div class="hero-metric" tip="计算密集场景"><span class="num">≈ C</span><span class="label">计算性能</span></div>
                         <div class="hero-metric" tip="COS 风格对象系统，对象头仅 16 字节"><span class="num">16 B</span><span class="label">对象头</span></div>
-                        <div class="hero-metric" tip="覆盖标准库与常用扩展，随编译器一起分发"><span class="num">230+</span><span class="label">内置函数</span></div>
-                        <div class="hero-metric" tip="Windows / Linux / macOS，x86_64 与 arm64"><span class="num">4 平台</span><span class="label">交叉编译</span></div>
+                        <div class="hero-metric" tip="语法简洁，可读性高"><span class="num">100%</span><span class="label">可读性</span></div>
+                        <div class="hero-metric" tip="交叉编译多个平台"><span class="num">多个平台</span><span class="label">交叉编译</span></div>
                     </div>
                 </div>
 
@@ -90,7 +90,7 @@
   <span class="tok-key">use</span> Http\Response;
 
   <span class="tok-key">function</span> main(): <span class="tok-fn">void</span> {
-      $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080, $assets);
+      $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080);
 
       $web->route("/", <span class="tok-key">fn</span>(Request $req): Response {
           <span class="tok-key">return</span> <span class="tok-fn">view</span>("index");
@@ -212,36 +212,6 @@ function main(): void {
                         </ul>
                     </div>
                 </div>
-            </div>
-        </section>
-
-        <!-- ============ 性能 ============ -->
-        <section class="section" style="padding-top:0">
-            <div class="site-container">
-                <div class="section-head reveal">
-                    <span class="eyebrow">Benchmark</span>
-                    <h2 class="section-title">数字说话</h2>
-                    <p class="section-subtitle">同一份逻辑，在 PHP 8.5 与 TinyPHP 不同后端下的相对表现。</p>
-                </div>
-                <div class="bench-wrap reveal">
-                    <table class="bny-table" hx-ext="bny-table">
-                        <thead>
-                            <tr>
-                                <th table-sort="string">测试场景</th>
-                                <th table-sort="string">PHP 8.5</th>
-                                <th table-sort="string">TinyPHP · TCC</th>
-                                <th table-sort="string">TinyPHP · -O2</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>计算密集循环</td><td>1.0×</td><td>60–120×</td><td><span class="bny-tag" tag-color="red">300–500×</span></td></tr>
-                            <tr><td>数组遍历</td><td>1.0×</td><td>8–18×</td><td><span class="bny-tag" tag-color="blue">18–36×</span></td></tr>
-                            <tr><td>JSON 编解码</td><td>1.0×</td><td>0.8–1.2×</td><td><span class="bny-tag" tag-color="green">1.1–2.0×</span></td></tr>
-                            <tr><td>对象头大小</td><td>≈ 296 B</td><td>16 B</td><td>16 B</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p class="bench-note">数据来自项目内置基准，实际倍数取决于负载类型、编译器与优化等级。</p>
             </div>
         </section>
 
