@@ -37,13 +37,18 @@
         var sidebar = document.querySelector('.docs-sidebar');
         if (sidebar) initDocs(sidebar);
 
-        // 用户未显式选择时跟随系统主题
-        if (window.matchMedia) {
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
-                if (read(THEME_KEY) === 'light' || read(THEME_KEY) === 'dark') return;
-                document.documentElement.classList.toggle('dark', e.matches);
-            });
+        // 用户未显式选择时按本地时间自动切换：白天(6:00-18:59)高亮，夜间暗黑。
+        // 每分钟核对一次——长开页面跨昼夜也能跟随；手动切换过（localStorage 有值）则不再干预
+        function autoTheme() {
+            if (read(THEME_KEY) === 'light' || read(THEME_KEY) === 'dark') return;
+            var h = new Date().getHours();
+            var dark = !(h >= 6 && h < 19);
+            if (document.documentElement.classList.contains('dark') !== dark) {
+                document.documentElement.classList.toggle('dark', dark);
+            }
         }
+        autoTheme();
+        setInterval(autoTheme, 60000);
     }
 
     function initDocs(sidebar) {

@@ -12,7 +12,9 @@
         (function () {
             var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
             if (t !== 'light' && t !== 'dark') {
-                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                // 用户未显式选择：按本地时间自动切换——白天(6:00-18:59)高亮，夜间暗黑
+                var h = new Date().getHours();
+                t = (h >= 6 && h < 19) ? 'light' : 'dark';
             }
             if (t === 'dark') document.documentElement.classList.add('dark');
         })();
