@@ -112,7 +112,14 @@
         var toggle = document.getElementById('docs-menu-toggle');
         if (toggle) {
             toggle.addEventListener('click', function () {
-                var page = bny.page(sidebar.innerHTML, { title: '文档目录', width: '320px' });
+                // 补回 .docs-sidebar 容器，让侧栏链接样式在弹窗内生效；
+                // 弹窗宽度贴近手机屏幕、高度自适应，内容区可滚动
+                var dir = '<div class="docs-sidebar">' + sidebar.innerHTML + '</div>';
+                var page = bny.page(dir, {
+                    title: '文档目录',
+                    width: Math.min(360, window.innerWidth - 32) + 'px',
+                    height: Math.round(window.innerHeight * 0.78) + 'px'
+                });
                 htmx.process(page);
                 page.addEventListener('click', function (e) {
                     var a = e.target.closest('[data-slug]');
