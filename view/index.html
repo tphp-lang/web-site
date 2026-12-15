@@ -98,7 +98,7 @@
           <span class="tok-key">return</span> <span class="tok-fn">view</span>("index");
       });
 
-      $web->route("/md/:slug", <span class="tok-key">fn</span>($req): Response {
+      $web->route("/md/:slug", <span class="tok-key">fn</span>(Request $req): Response {
           <span class="tok-key">return</span> <span class="tok-fn">markdown</span>($req);
       });
 
