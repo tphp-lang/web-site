@@ -1,8 +1,12 @@
 # 打包与分发（CI）
 
 TinyPHP 编译器的发布形态：**单文件 `tphp[.exe]`**（`micro.sfx` + `tphp.phar` 拼接）+ **随包真文件**的
-`runtime/`、`tcc/`。CI 由 `.github/workflows/package.yml` 完成，产物只上传 **Actions Artifacts**
-（不发 GitHub Release）。
+`runtime/`、`lib/`、`tcc/`。CI 由 `.github/workflows/package.yml` 完成：
+- push `main` / PR / 手动触发：打包并上传 **Actions Artifacts**（保留 14 天）；
+- push `v*` tag：与 `Test` 同时触发，只做四平台打包验证、不发版；
+- 人工确认全绿后到 Actions → Package → Run workflow 手动 dispatch `release`
+  job（运行 ref 选 `v*` tag），将四平台产物打成 `tphp-<target>.zip` 创建/更新
+  **GitHub Release**（tag 含 `-` 自动标 prerelease）。详见「五、发版流程」。
 
 > **版本号**：唯一来源是 `main.php` 顶部的 `const TPHP_VERSION`——CLI `-v/--version`、
 > 生成 C 头注释、`TPHP_VERSION` 预定义常量均取此值，发版只需改这一处。
@@ -13,6 +17,11 @@ TinyPHP 编译器的发布形态：**单文件 `tphp[.exe]`**（`micro.sfx` + `t
 tphp-<os>-<arch>/
   tphp[.exe]     编译器本体：micro.sfx + tphp.phar 拼接
   runtime/       C 运行时头文件（TCC -I 需要，必须是真文件）
+  lib/           安装库（Os/Http/Json/Db/Sleep，真文件；自动加载按 <根>/lib 定位）
+    （库源旁）    **预编译 .o**（打包期预热：yyjson/civetweb/sqlite3 等自包含
+                 C payload 编到各库源旁边，如 sqlite3.<os>-<arch>.o——git 不带走，
+                 用户拿包即免首编；键与安装位置无关，任意库组合命中；Mysql 的
+                 mysql_opt.c 需用户侧 mysql.h 不预编译）
   tcc/           对应平台的 TCC 包**原样解出**（含交叉编译器，见 TCC.md）
   README.md / LICENSE
 ```
@@ -25,14 +34,16 @@ tphp-<os>-<arch>/
 
 ## 二、安装根解析（`src/Install/Paths.php`）
 
-编译器按候选顺序探测「同时存在 `runtime/` 与 `tcc/`」的目录（自校验，命中即用）：
+编译器按候选顺序探测**含 `runtime/prelude.h`** 的目录（自校验，命中即用）：
 
 1. `Phar::running(false)` 的所在目录 —— phar/micro 打包形态
 2. `$_SERVER['SCRIPT_FILENAME']` 的所在目录 —— micro 下指向可执行文件
 3. `$_SERVER['argv'][0]` 的所在目录 —— 源码模式 `php main.php ...`
 4. 源码根 `dirname(__DIR__, 2)` —— 兜底
 
-`runtime/`、`tcc/` 一律按 `Paths::root()` 解析，**与 CWD 无关**。
+`runtime/`、`lib/` 一律按 `Paths::root()` 解析，**与 CWD 无关**。`tcc/` 只影响默认
+TCC 后端是否可用，不参与安装根判定——无 `tcc/` 的目录用 `--cc gcc` / `--emit-c`
+仍可正常定位 runtime 与安装库（发布包仍建议带完整 `tcc/`）。
 
 ## 三、随包 TCC 的 host × target 映射
 
@@ -57,12 +68,29 @@ TCC 的目标平台在编译 tcc 自身时由 `TCC_TARGET_*` 宏决定（`-arch`
 | `macos-aarch64` | `macos-latest` | `php-cli-8.4-macos-aarch64.zip` | `php-micro-8.4-macos-aarch64.zip` | `tcc-macos-aarch64.zip` |
 
 - 宿主 PHP / micro 来自 `KingBes/TinyPHP` release `PHP`（版本以各平台实际可用的包为准：Windows 8.5.7、其余 8.4）
-- TCC 包来自 `tphp-lang/tccbin` **最新 release**（`releases/latest/download/<包名>` 稳定链接，资产名不含版本号）
-- 触发：push `main` / PR / 手动；产物名 `tphp-<target>`
+- TCC 包固定 `tphp-lang/tccbin` **`v0.0.5`**（2026-12-12；不再用 `latest` 可变链接）
+- 全部下载资产（PHP CLI / micro / TCC 四平台）的 SHA-256 固定在 `.github/checksums.sha256`，
+  下载后逐一校验；升级 TCC 或 PHP 资产时同步更新两个 workflow 的 URL 与该清单
+- 触发：push `main` / PR / `v*` tag / 手动；GitHub Release 仅在手动 dispatch（从 `v*` tag 运行）时产出
+- 产物名 `tphp-<target>`；Release 资产名 `tphp-<target>.zip`（zip 内顶层目录 `tphp-<target>/`）
 - 组装由 `build.php --dist` 完成 —— **CI 与本地是同一条命令**（拼接/拷贝/解 TCC 包全在 PHP 内）
 - 冒烟：换 CWD 跑 `hello`（纯编译）
 
-## 五、本地手动复现（Windows 示例，全程纯 PHP）
+## 五、发版流程（tag 验证 → 手动 dispatch 发布）
+
+1. 改 `main.php` 的 `TPHP_VERSION`（及必要文档），提交并推送到 `main`；
+2. 打并推送 tag（语义化版本，如 `git tag v0.3.3 && git push origin v0.3.3`）：
+   `Test` 与 `Package` 同时被 tag 触发，跑全量验证与四平台打包——此步只验证、不发版；
+3. 验证全绿后，到 Actions → Package → Run workflow 手动触发 `release` job，
+   运行 ref 选择该 `v*` tag（防呆：非 `v*` ref 直接报错退出，不创建无效 Release）；
+4. `release` job 下载四平台 artifact，打成 `tphp-<target>.zip`，用 `gh release create`
+   创建 Release（`--generate-notes`；tag 含 `-` 自动 `--prerelease`）；同名 Release 已存在时
+   覆盖上传资产（`--clobber`）。
+
+发布不自动跟随 tag push，也没有 Test 门禁轮询——发版时机由人工决定；
+PR / `main` / tag push 运行只产出 Actions Artifacts，不创建 Release。
+
+## 六、本地手动复现（Windows 示例，全程纯 PHP）
 
 ```bash
 # 1) 下载两个包：micro（内含 micro.sfx）与对应平台的 TCC 包（TCC.md）

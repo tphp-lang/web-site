@@ -31,7 +31,8 @@ function docFile(string $slug): string
         "closure"        => "doc" + PATH_SEP + "guide" + PATH_SEP + "closure.md",
         "type"           => "doc" + PATH_SEP + "guide" + PATH_SEP + "type.md",
         "memory"         => "doc" + PATH_SEP + "guide" + PATH_SEP + "memory.md",
-        // 语法 18 章
+        // 语法 18 章：文件名须保持 ASCII（Windows CRT fopen 按 ANSI 解析 UTF-8 路径会失败），
+        // 内容逐字节同步自 TinyPHP/doc/grammar 对应编号章节
         "syntax"         => "doc" + PATH_SEP + "grammar" + PATH_SEP + "01-syntax.md",
         "hello"          => "doc" + PATH_SEP + "grammar" + PATH_SEP + "02-hello-world.md",
         "variables"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "03-variables.md",
@@ -50,13 +51,36 @@ function docFile(string $slug): string
         "operators"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "16-operators.md",
         "struct"         => "doc" + PATH_SEP + "grammar" + PATH_SEP + "17-struct.md",
         "c-interop"      => "doc" + PATH_SEP + "grammar" + PATH_SEP + "18-c-interop.md",
-        // 标准库与运维
+        // 标准库（20 个模块，与 TinyPHP/doc/modules 一致）
         "http"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Http.md",
         "json"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Json.md",
         "sleep"          => "doc" + PATH_SEP + "modules" + PATH_SEP + "Sleep.md",
-        "os"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "os.md",
-        "compiler"       => "doc" + PATH_SEP + "ops" + PATH_SEP + "compiler.md",
-        "release"        => "doc" + PATH_SEP + "ops" + PATH_SEP + "release.md",
+        "os"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "Os.md",
+        "crypto"         => "doc" + PATH_SEP + "modules" + PATH_SEP + "Crypto.md",
+        "db"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "Db.md",
+        "encoding"       => "doc" + PATH_SEP + "modules" + PATH_SEP + "Encoding.md",
+        "flag"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Flag.md",
+        "hash"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Hash.md",
+        "io"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "Io.md",
+        "log"            => "doc" + PATH_SEP + "modules" + PATH_SEP + "Log.md",
+        "math"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Math.md",
+        "net"            => "doc" + PATH_SEP + "modules" + PATH_SEP + "Net.md",
+        "rand"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Rand.md",
+        "semver"         => "doc" + PATH_SEP + "modules" + PATH_SEP + "Semver.md",
+        "testing"        => "doc" + PATH_SEP + "modules" + PATH_SEP + "Testing.md",
+        "threads"        => "doc" + PATH_SEP + "modules" + PATH_SEP + "Threads.md",
+        "time"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Time.md",
+        "ui"             => "doc" + PATH_SEP + "modules" + PATH_SEP + "Ui.md",
+        "uuid"           => "doc" + PATH_SEP + "modules" + PATH_SEP + "Uuid.md",
+        // 工程化与运维
+        "compiler"           => "doc" + PATH_SEP + "ops" + PATH_SEP + "compiler.md",
+        "release"            => "doc" + PATH_SEP + "ops" + PATH_SEP + "release.md",
+        "android-target"     => "doc" + PATH_SEP + "ops" + PATH_SEP + "android-target.md",
+        "bare-metal-rfc"     => "doc" + PATH_SEP + "ops" + PATH_SEP + "bare-metal-rfc.md",
+        "embedded"           => "doc" + PATH_SEP + "ops" + PATH_SEP + "embedded.md",
+        "packages"           => "doc" + PATH_SEP + "ops" + PATH_SEP + "packages.md",
+        "stdlib-roadmap"     => "doc" + PATH_SEP + "ops" + PATH_SEP + "stdlib-roadmap.md",
+        "struct-lit-rc-rfc"  => "doc" + PATH_SEP + "ops" + PATH_SEP + "struct-lit-rc-rfc.md",
         else             => "",
     };
 }

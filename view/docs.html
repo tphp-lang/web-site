@@ -40,7 +40,7 @@
                 <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
                     <span class="brand-mark">T/</span>
                     <span>TinyPHP</span>
-                    <span class="nav-version">v0.3</span>
+                    <span class="nav-version">v0.3.3</span>
                 </a>
             </div>
             <ul class="menu">
@@ -48,7 +48,7 @@
                 <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
                 <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
                 <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
-                <li><a class="trigger" href="https://github.com/KingBes/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
                 <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
                     <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
@@ -106,12 +106,34 @@
                         <div class="group-title">Library · 标准库</div>
                         <a data-slug="http" hx-get="/md/http" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cloud-server"></i>Http 服务</a>
                         <a data-slug="json" hx-get="/md/json" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api-fill"></i>Json</a>
+                        <a data-slug="db" hx-get="/md/db" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cluster"></i>Db 数据库</a>
+                        <a data-slug="net" hx-get="/md/net" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cloud-server"></i>Net 网络</a>
+                        <a data-slug="io" hx-get="/md/io" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>Io 流式读写</a>
+                        <a data-slug="os" hx-get="/md/os" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-laptop"></i>Os 文件与平台</a>
+                        <a data-slug="threads" hx-get="/md/threads" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cluster"></i>Threads 线程</a>
+                        <a data-slug="ui" hx-get="/md/ui" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>Ui 即时绘图</a>
+                        <a data-slug="crypto" hx-get="/md/crypto" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api-fill"></i>Crypto 密码学</a>
+                        <a data-slug="hash" hx-get="/md/hash" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api-fill"></i>Hash 摘要</a>
+                        <a data-slug="encoding" hx-get="/md/encoding" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-code"></i>Encoding 编解码</a>
+                        <a data-slug="testing" hx-get="/md/testing" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-check-circle"></i>Testing 断言</a>
+                        <a data-slug="flag" hx-get="/md/flag" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-setting-fill"></i>Flag 命令行</a>
+                        <a data-slug="log" hx-get="/md/log" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>Log 日志</a>
+                        <a data-slug="math" hx-get="/md/math" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api"></i>Math 数学</a>
+                        <a data-slug="rand" hx-get="/md/rand" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api"></i>Rand 伪随机</a>
+                        <a data-slug="semver" hx-get="/md/semver" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api"></i>Semver 版本</a>
+                        <a data-slug="time" hx-get="/md/time" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-calendar"></i>Time 时间</a>
+                        <a data-slug="uuid" hx-get="/md/uuid" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-api"></i>Uuid</a>
                         <a data-slug="sleep" hx-get="/md/sleep" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-calendar"></i>Sleep</a>
-                        <a data-slug="os" hx-get="/md/os" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-laptop"></i>Os</a>
 
                         <div class="group-title">Ops · 工程化</div>
                         <a data-slug="compiler" hx-get="/md/compiler" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-setting-fill"></i>编译器</a>
+                        <a data-slug="packages" hx-get="/md/packages" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>包管理</a>
                         <a data-slug="release" hx-get="/md/release" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-deploymentunit"></i>打包分发</a>
+                        <a data-slug="android-target" hx-get="/md/android-target" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-android"></i>Android 目标</a>
+                        <a data-slug="embedded" hx-get="/md/embedded" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-laptop"></i>嵌入式集成</a>
+                        <a data-slug="stdlib-roadmap" hx-get="/md/stdlib-roadmap" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-book"></i>标准库版图</a>
+                        <a data-slug="bare-metal-rfc" hx-get="/md/bare-metal-rfc" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>裸机内存 RFC</a>
+                        <a data-slug="struct-lit-rc-rfc" hx-get="/md/struct-lit-rc-rfc" hx-target="#docs-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>RC 插桩修复</a>
                     </aside>
 
                     <div>

@@ -24,6 +24,8 @@
   --no-main     不生成 main()（库模式，供固件/宿主程序调用）
   -shared       构建无依赖动态库（.so/.dll/.dylib，配合 #[export] 供 C 宿主链接，规范 18 章；兼容 --shared 别名）
   --cflag <arg> 透传参数给 C 编译器（可多次使用）
+  --config <path> APK 打包配置（android.json：包名/应用名/版本/图标/签名/权限；仅 -os android；
+                  可选——缺省自动探测入口 .tp 同目录的 android.json，无则内置默认值）
 
 帮助:
   -h, --help    显示帮助
@@ -43,6 +45,7 @@ tphp run index.tp               # 编译并立即运行
 
 tphp build index.tp config.tp ...   # 多文件（其余 *.tp 免 import 直接可见）
 tphp run .                      # 当前目录递归的全部 *.tp 文件
+tphp pkg init|add|remove|install|update|list   # 项目包管理（见“项目包”节）
 ```
 
 ## 选项
@@ -107,6 +110,37 @@ lib/
   早失败好过命名遮蔽（类比 Rust crate 名冲突、Python 包遮蔽）
 - 机制属**编译器/工具链行为**（类比 C 的 `-I` 搜索路径），不改变 `use` 语法本身
 
+## 项目包（tphp pkg）
+
+项目级第三方依赖（用户指南见 [packages.md](packages.md)）：
+
+```sh
+tphp pkg init                          # 创建 tphp.json（当前目录）
+tphp pkg add acme/math@^0.2.0          # 添加依赖（--registry file:///path/to/registry）
+tphp pkg install --frozen              # 按锁重建 vendor/（CI 首选，不改锁）
+tphp pkg list --tree                   # 查看已安装依赖
+tphp pkg pack                          # 打包当前包项目（可复现 zip + sha256）
+tphp pkg validate                      # 清单/锁/vendor 一致性校验（CI lint）
+```
+
+registry 支持 file:// 本地与 HTTP/HTTPS 静态布局；用户指南见
+[packages.md](packages.md)。
+
+- **清单/锁**：`tphp.json` 声明依赖（`require`）、`tphp.lock` 锁定版本/URL/
+  SHA-256（可复现）；包安装到 `vendor/<vendor>/<name>/`，归档根即包根
+- **加载集成**：`use` 查找顺序 = 安装根 `lib/` 优先 → 各包根（查找规则与
+  `lib/` 一致，包根即命名空间根）；激活包根自动进入 `-I` 头文件搜索路径，
+  包内 `.c` payload 走 `.o` 缓存（库源语义）
+- **编译期校验**：清单有依赖但锁缺失/不一致/vendor 缺目录 → 报错并提示
+  `tphp pkg install`；锁内 `engines` 不满足当前编译器 → `[engines]` 错误
+- **冲突检测**：同命名空间目录跨根双源（包间/包 vs `lib/`/包 vs 项目文件）
+  即编译错误（跨根提供者必须唯一）；跨包的父/子段协作（A 提供 `Acme`、
+  B 提供 `Acme/Extra`）合法
+- **无清单项目零变化**：无 `tphp.json` 时编译行为与旧版完全一致
+- registry：`file://` / 裸路径 / HTTP(S) 静态布局（无认证）；声明式包构建
+  （`build`，C++ payload）与 `.tp` 生命周期钩子（`scripts`，install / remove，
+  默认关闭、`--scripts` opt-in）均已落地——详见 [packages.md](packages.md)
+
 ## Json 基础库
 
 `use Json;` 激活两部分（同上节自动加载机制）：
@@ -118,6 +152,18 @@ lib/
     `\` 与 `/` 均可，编译器归一为 `/`）
   - `#flag "Json\yyjson.c"` —— 相对**声明文件所在目录**解析为绝对路径，收集为
     附加编译源参与编译链接；这是安装库携带 C 实现的**统一方式**（任何库同款写法）
+  - 附加 `.c` 源经 **`.o` 缓存**编译链接：安装库 `lib/` 内的源按**其声明文件的
+    旗标**编译（与程序的库组合无关——随包预编译对象才能对任意组合命中）；用户
+    项目的附加 `.c` 源沿用 `#flag` 汇总全局语义（跨文件的 `-I`/`-D` 对用户源可见）。
+    **对象主路径在源旁边**（`<base>.<os>-<arch>.o` + `.o.args` 旗标签名——git 不
+    带走，目标段防交叉/多目标互踢，换 `--cc`/改旗标即重编覆盖）：查找顺序 =
+    源旁边 → 用户缓存（`~/.tinyphp/o-cache/`，`TPHP_OCACHE` 可覆盖；只读安装
+    目录的兜底，命中且旁边可写时回填）→ 编到源旁边（写不了再编到用户缓存）；
+    两处都不可用回退源码直编（行为不变，缓存编译失败静默回退，真实错误由整源
+    直编报告）。签名 = 源相对安装根路径 + 目标 os/arch/编译器 + 旗标（根路径
+    归一为 `<ROOT>`，与安装位置无关）；陈旧判定 = 源/依赖头（源目录树与 `-I`
+    目录下的 `*.h`）mtime + 旗标签名。发布包由打包期预热把 .o 编进各库源旁边
+    （见 release.md；`build.php --dist` 的 warm 构建自然落点）
   - `extern fn C_yyjson_*` —— 按规范 18 章声明 yyjson 符号（C 符号 = 去 `C_` 前缀，
     真实原型由头文件提供，`use Json;` 后用户代码亦可直接调用这些 extern）
 
@@ -153,3 +199,54 @@ function main(): void {
 - **实现**：按目标类型码发射 `tphp_json_chk/fill/decode/val/enc` 单态助手
   （chk 零分配校验 + fill 不可失败填充，一次 parse 两遍树，错误路径零分配），
   直接调 yyjson（头与 extern 声明面在 `lib/Json.tp`；`yyjson.c` 经自动加载链接）
+
+## 测试与静态分析
+
+```sh
+php tests/run.php [过滤子串]   # 语言与标准库全量用例（tests/cases/，每个正常用例断言 leaks=0；
+                               # 单用例编译/运行超时默认 120s/30s，可用 TPHP_TEST_COMPILE_TIMEOUT /
+                               # TPHP_TEST_RUN_TIMEOUT 覆盖，超时终止进程树）
+php tests/dot.php             # `.` 目录输入
+php tests/cross.php           # 自带 TCC 交叉编译（宿主无目标后端时 SKIP）
+php tests/pkg.php             # 包管理端到端（缺 C++ 工具链的组自动 SKIP）
+php tests/android.php         # android.json 打包配置校验
+php tests/toolchain.php       # 入口 AST 识别 / 无 tcc 安装根 / 外部进程执行器边界
+php tests/docs.php            # 文档 php/tp 代码块卫生 + 模块 API 表与 lib 声明一致性
+php tests/embedded.php        # 嵌入式轨道 A–G（见 embedded.md §7；工具链缺失自动 SKIP）
+PHP_BIN=/path/to/php sh tests/native.sh   # 原生平台全量 = run + dot + cross + pkg + android + toolchain + docs（CI 同款）
+```
+
+CI（`.github/workflows/test.yml`）：
+
+- **原生 tcc 格**跑 `tests/native.sh` 全量——win-x86_64 / linux-x86_64 为阻塞
+  门禁；macos-aarch64 / linux-aarch64 尚无全量证据，先以 canary 运行（失败不阻断，
+  转绿后去掉步骤上的 `continue-on-error` 转为门禁）。gcc / clang 格与交叉格只跑
+  `hello.tp` 冒烟（三编译器全量由 `embedded` job 承担）；交叉格按平台合并为单个
+  作业循环全部交叉目标（矩阵 16 格 + phpstan/embedded 共 18 作业，低于 GitHub Free
+  20 并发上限，避免 macOS 作业排队被取消）。
+- **`embedded` job**（ubuntu-latest）跑 `tests/embedded.php`：tcc+`TPHP_NO_TLS`、
+  gcc、clang 三种编译轨道的全量 + QEMU/FreeRTOS/板级轨道 + 体积门禁。
+- **下载资产固定版本 + SHA-256**：TCC 固定 `tphp-lang/tccbin` `v0.0.5`，PHP CLI/micro
+  固定资产名，全部哈希登记在 `.github/checksums.sha256`，下载后逐一校验；升级时同步
+  更新工作流 URL 与该清单。
+- **文档检查**：phpstan job 末尾运行 `php tests/docs.php`，文档代码块出现非本语言
+  语法或模块 API 表成员与 `lib/` 源码不符即失败。
+
+**静态分析（PHPStan）**：配置在 `phpstan.neon.dist`，分析 `src/` 与两个入口脚本，
+**`level: 5` 全量清零**（2026-12-21），并已接入 CI 的 `phpstan` job（固定版本 2.4.0
+官方 phar + sha256 校验，不依赖 runner 上的 composer）。清零手段两类，均在
+`phpstan.neon.dist` 内带原因登记：
+
+- **真修**：nullsafe 冗余、多余 `??`/`isset`、PHPDoc 数组形状（`rcScopes` /
+  `rcStmtReleases`）、`$argv/$argc` 显式取值、闭包引用写入的 `@var` 强制类型、
+  恒假子句删除（`Pref` 的 `-o` 分支、`CxxBuild` 交叉判断）；
+- **`ignoreErrors` 登记**：解析器 `$this->is()` 收窄误报簇（PHPStan 2.4.0 行为，
+  最小复验过不值得改解析器）、防御性写法（共享 Parser 引用填充的 `$errors` 检查、
+  `$http_response_header`、越表查类）、u64 浮点边界比较、递归闭包的 `@var` 冲突。
+
+本机两种方式：
+
+```sh
+composer install && vendor/bin/phpstan analyse        # composer.json require-dev 声明
+php phpstan.phar analyse --no-progress                # 或直接用官方 phar（https://phpstan.org/）
+```

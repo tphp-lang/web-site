@@ -41,7 +41,7 @@
                 <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
                     <span class="brand-mark">TP</span>
                     <span>TinyPHP</span>
-                    <span class="nav-version">v0.3</span>
+                    <span class="nav-version">v0.3.3</span>
                 </a>
             </div>
             <ul class="menu">
@@ -80,8 +80,8 @@
                     <div class="hero-metrics">
                         <div class="hero-metric" tip="计算密集场景"><span class="num">≈ C</span><span class="label">计算性能</span></div>
                         <div class="hero-metric" tip="COS 风格对象系统，对象头仅 16 字节"><span class="num">16 B</span><span class="label">对象头</span></div>
-                        <div class="hero-metric" tip="语法简洁，可读性高"><span class="num">100%</span><span class="label">可读性</span></div>
-                        <div class="hero-metric" tip="交叉编译多个平台"><span class="num">多个平台</span><span class="label">交叉编译</span></div>
+                        <div class="hero-metric" tip="Http / Db / Net / Io / Threads / Ui / Crypto / Testing 等"><span class="num">20</span><span class="label">标准库模块</span></div>
+                        <div class="hero-metric" tip="Windows / Linux x86_64 / Linux arm64 / macOS arm64"><span class="num">4</span><span class="label">平台发布包</span></div>
                     </div>
                 </div>
 
@@ -89,17 +89,17 @@
                     <div class="window-bar"><i></i><i></i><i></i><span>main.tp — 本站服务端</span></div>
 <pre>  <span class="tok-com">// 一份 .tp 源码，编译成独立 exe</span>
   <span class="tok-key">use</span> Http\Web;
+  <span class="tok-key">use</span> Http\Request;
   <span class="tok-key">use</span> Http\Response;
+  <span class="tok-key">use function</span> Os\readFile;
 
   <span class="tok-key">function</span> main(): <span class="tok-fn">void</span> {
-      $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080);
+      $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080, "assets");
 
-      $web->route("/", <span class="tok-key">fn</span>(Request $req): Response {
+      $web->route("/", <span class="tok-key">function</span> (Request $req): Response {
           <span class="tok-key">return</span> <span class="tok-fn">view</span>("index");
-      });
-
-      $web->route("/md/:slug", <span class="tok-key">fn</span>(Request $req): Response {
-          <span class="tok-key">return</span> <span class="tok-fn">markdown</span>($req);
+      })->route("/md/:slug", <span class="tok-key">function</span> (Request $req): Response {
+          <span class="tok-key">return</span> <span class="tok-key">new</span> <span class="tok-fn">Response</span>(200, <span class="tok-fn">readFile</span>($file) <span class="tok-key">or</span> { "" }, "text/markdown");
       });
 
       $web->run();
@@ -126,7 +126,7 @@
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:60ms">
                         <div class="feature-icon"><i class="bny-icon icon-build-fill"></i></div>
                         <h3 class="feature-title">三编译器，多平台</h3>
-                        <p class="feature-desc">TCC 亚秒级构建，GCC / Clang -O2 再提速。支持 Windows、Linux、macOS 与 arm64 交叉编译。</p>
+                        <p class="feature-desc">TCC 亚秒级构建，GCC / Clang -O2 再提速；覆盖 Windows / Linux / macOS / Android APK 与 freestanding 裸机目标。</p>
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
                         <div class="feature-icon"><i class="bny-icon icon-boxplot"></i></div>
@@ -140,13 +140,13 @@
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:60ms">
                         <div class="feature-icon"><i class="bny-icon icon-cluster"></i></div>
-                        <h3 class="feature-title">标准库与扩展</h3>
-                        <p class="feature-desc">Http、Json、Hash、Pcre、Os、Sleep 等模块按需激活，未使用的代码不进入产物。</p>
+                        <h3 class="feature-title">20 个标准库模块</h3>
+                        <p class="feature-desc">Http、Json、Db、Net、Io、Threads、Ui、Crypto、Testing 等按需激活，未使用的代码不进入产物。</p>
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
                         <div class="feature-icon"><i class="bny-icon icon-deploymentunit"></i></div>
                         <h3 class="feature-title">零运行时分发</h3>
-                        <p class="feature-desc">单个可执行文件即可部署到裸机、容器或嵌入式设备，无需 PHP 环境或 FPM。</p>
+                        <p class="feature-desc">单文件编译器 + 随包真文件（runtime/lib/tcc），运行期零解压；产物可直接部署到裸机、容器或嵌入式设备。</p>
                     </div>
                 </div>
             </div>
@@ -193,7 +193,7 @@ use Http\Response;
 
 function main(): void {
     $web = new Web(8080);
-    $web->route("/", fn($req): Response {
+    $web->route("/", function (Request $req): Response {
         return Response::json("{\"ok\":true}");
     });
     $web->run();
