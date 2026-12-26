@@ -1,0 +1,31 @@
+
+// 控制流：if / for（match 与 for 六式的完整形式随阶段 5/9 落地）
+
+function fizzbuzz(int $n): string
+{
+    if ($n % 15 == 0) {
+        return "FizzBuzz";
+    } elseif ($n % 3 == 0) {
+        return "Fizz";
+    } elseif ($n % 5 == 0) {
+        return "Buzz";
+    }
+    return (string)$n;
+}
+
+function main(): void
+{
+    for ($i = 1; $i <= 15; $i++) {
+        print(fizzbuzz($i));
+        print(" ");
+    }
+    println("");
+
+    // 阶乘：for 循环局部变量
+    $acc = 1;
+    for ($n = 10; $n > 1; $n--) {
+        $acc *= $n;
+    }
+    print("10! = ");
+    println($acc);
+}

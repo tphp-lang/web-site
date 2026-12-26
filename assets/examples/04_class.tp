@@ -1,0 +1,71 @@
+
+// 类：属性 / 方法 / 构造器 / 继承 / 多态 / 静态成员
+
+class Shape
+{
+    public string $name;
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+    public function area(): f64
+    {
+        return 0.0;
+    }
+    public function describe(): string
+    {
+        return $this->name + " 的面积是 " + (string)$this->area();
+    }
+}
+
+class Circle extends Shape
+{
+    public f64 $radius;
+    public function __construct(f64 $radius)
+    {
+        parent::__construct("circle");
+        $this->radius = $radius;
+    }
+    public function area(): f64
+    {
+        return 3.14159265 * $this->radius * $this->radius;
+    }
+}
+
+class Rect extends Shape
+{
+    public f64 $w;
+    public f64 $h;
+    public function __construct(f64 $w, f64 $h)
+    {
+        parent::__construct("rect");
+        $this->w = $w;
+        $this->h = $h;
+    }
+    public function area(): f64
+    {
+        return $this->w * $this->h;
+    }
+}
+
+class Counter
+{
+    public static int $instances = 0;
+    public function __construct()
+    {
+        Counter::$instances += 1;
+    }
+}
+
+function main(): void
+{
+    // 多态数组：经 vtable 动态分发
+    $shapes:Shape[] = [new Circle(2.0), new Rect(3.0, 4.0)];
+    for ($shapes as $shape) {
+        println($shape->describe());
+    }
+
+    $a = new Counter();
+    $b = new Counter();
+    println("实例数: " + strval(Counter::$instances));
+}

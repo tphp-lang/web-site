@@ -1,0 +1,10 @@
+function main(): void
+{
+    println("hello world");
+    print("TinyPHP");
+    println(" -> C");
+    $n = 6 * 7;
+    print("6 * 7 = ");
+    println($n);
+    println("hello");
+}

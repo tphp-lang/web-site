@@ -1,0 +1,39 @@
+
+// 数组与字符串（类型自动推导风格）
+
+function average(int[] $values): f64
+{
+    $sum = 0;
+    for ($values as $v) {
+        $sum += $v;
+    }
+    return (f64)$sum / (f64)$values->length();
+}
+
+function main(): void
+{
+    $scores = [92, 87, 95, 78, 88];
+    println("平均分: " + strval(average($scores)));
+
+    // 追加与下标
+    $scores->push(100);
+    $scores[0] = 93;
+    println($scores);
+
+    // 嵌套数组
+    $matrix = [[1, 0, 0], [0, 1, 0]];
+    for ($matrix as $row) {
+        for ($row as $cell) {
+            print($cell);
+            print(" ");
+        }
+        println("");
+    }
+
+    // 字符串插值与拼接
+    $lang = "TinyPHP";
+    $ver = "0.3";
+    println("{$lang} {$ver} — 类 PHP 强类型语言 → C");
+    println("长度: " + strval($lang->length()));
+    println("首字符: " + $lang[0]);
+}

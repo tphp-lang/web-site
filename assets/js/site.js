@@ -36,6 +36,7 @@
 
         var sidebar = document.querySelector('.docs-sidebar');
         if (sidebar) initDocs(sidebar);
+        initExamples();
 
         // 用户未显式选择时按本地时间自动切换：白天(6:00-18:59)高亮，夜间暗黑。
         // 每分钟核对一次——长开页面跨昼夜也能跟随；手动切换过（localStorage 有值）则不再干预
@@ -51,23 +52,23 @@
         setInterval(autoTheme, 60000);
     }
 
+    // markdown 扩展输出的 pre 携带 mode/lang 旧属性，
+    // bny-code 读取的是 code-mode/code-lang —— 此处用 Prism 直接补高亮
+    function highlightMarkdownCode(root) {
+        if (!window.Prism) return;
+        var alias = { sh: 'bash', shell: 'bash', console: 'bash' };
+        root.querySelectorAll('pre[mode="prismjs"]').forEach(function (pre) {
+            var code = pre.querySelector('code');
+            if (!code || code.getAttribute('data-highlighted')) return;
+            var lang = alias[pre.getAttribute('lang')] || pre.getAttribute('lang') || '';
+            if (!lang || !Prism.languages[lang]) return;
+            code.innerHTML = Prism.highlight(code.textContent, Prism.languages[lang], lang);
+            code.setAttribute('data-highlighted', 'yes');
+        });
+    }
+
     function initDocs(sidebar) {
         var links = Array.prototype.slice.call(sidebar.querySelectorAll('[data-slug]'));
-
-        // markdown 扩展输出的 pre 携带 mode/lang 旧属性，
-        // bny-code 读取的是 code-mode/code-lang —— 此处用 Prism 直接补高亮
-        function highlightMarkdownCode(root) {
-            if (!window.Prism) return;
-            var alias = { sh: 'bash', shell: 'bash', console: 'bash' };
-            root.querySelectorAll('pre[mode="prismjs"]').forEach(function (pre) {
-                var code = pre.querySelector('code');
-                if (!code || code.getAttribute('data-highlighted')) return;
-                var lang = alias[pre.getAttribute('lang')] || pre.getAttribute('lang') || '';
-                if (!lang || !Prism.languages[lang]) return;
-                code.innerHTML = Prism.highlight(code.textContent, Prism.languages[lang], lang);
-                code.setAttribute('data-highlighted', 'yes');
-            });
-        }
 
         function activate(slug) {
             links.forEach(function (a) {
@@ -152,6 +153,59 @@
             var t = e.target;
             if (t && t.tagName === 'PRE' && t.closest && t.closest('#docs-view')) {
                 setTimeout(function () { highlightMarkdownCode(t.closest('#docs-view')); }, 40);
+            }
+        });
+    }
+
+    function initExamples() {
+        var links = Array.prototype.slice.call(document.querySelectorAll('[data-example]'));
+        if (!links.length) return;
+
+        function activate(slug) {
+            links.forEach(function (a) {
+                a.classList.toggle('active', a.getAttribute('data-example') === slug);
+            });
+            if (location.hash !== '#' + slug) {
+                history.replaceState(null, '', location.pathname + '#' + slug);
+            }
+        }
+
+        links.forEach(function (a) {
+            a.addEventListener('click', function () {
+                activate(a.getAttribute('data-example'));
+            });
+        });
+
+        var initial = location.hash.replace('#', '') || 'hello';
+        if (!links.some(function (a) { return a.getAttribute('data-example') === initial; })) {
+            initial = 'hello';
+        }
+        var target = links.filter(function (a) { return a.getAttribute('data-example') === initial; })[0];
+        var booted = false;
+        function boot() {
+            if (booted || !target) return;
+            booted = true;
+            if (window.htmx && typeof htmx.ajax === 'function') {
+                htmx.ajax('GET', target.getAttribute('hx-get'), {
+                    target: '#example-view', swap: 'innerHTML', source: target
+                });
+            } else {
+                target.click();
+            }
+        }
+        document.body.addEventListener('htmx:load', function (e) {
+            if (e.target === target) boot();
+        });
+        setTimeout(boot, 600);
+
+        document.body.addEventListener('htmx:afterSwap', function (e) {
+            if (e.detail && e.detail.target && e.detail.target.id === 'example-view') {
+                var reqSlug = (e.detail.requestConfig && e.detail.requestConfig.path) || '';
+                var slug = reqSlug.split('/').pop();
+                if (slug) activate(slug);
+                var view = e.detail.target;
+                setTimeout(function () { highlightMarkdownCode(view); }, 60);
+                setTimeout(function () { highlightMarkdownCode(view); }, 220);
             }
         });
     }

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>示例 · TinyPHP</title>
+    <meta name="description" content="TinyPHP 官方示例：Hello World、控制流、类与对象、HTTP 服务与 Ui 即时绘图，在线查看并下载 .tp 源文件。">
+    <meta name="keywords" content="TinyPHP 示例, .tp 源码, Hello World, Http, Ui">
+    <link rel="icon" href="/TinyPHP.ico" type="image/x-icon">
+    <script>
+        (function () {
+            var t; try { t = localStorage.getItem('tphp-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') {
+                // 用户未显式选择：按本地时间自动切换——白天(6:00-18:59)高亮，夜间暗黑
+                var h = new Date().getHours();
+                t = (h >= 6 && h < 19) ? 'light' : 'dark';
+            }
+            if (t === 'dark') document.documentElement.classList.add('dark');
+        })();
+    </script>
+    <link rel="stylesheet" href="/prismjs/prism.css">
+    <link rel="stylesheet" href="/bunny/bunny.css">
+    <link rel="stylesheet" href="/ext/markdown.css">
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/prismjs/prism.js"></script>
+    <script src="/prismjs/components/prism-php.min.js"></script>
+    <script src="/prismjs/components/prism-bash.min.js"></script>
+    <script src="/prismjs/components/prism-c.min.js"></script>
+    <script src="/bunny/bunny.js"></script>
+    <script src="/ext/markdown.js"></script>
+    <script src="/js/site.js"></script>
+</head>
+
+<body>
+    <!-- ============ 导航 ============ -->
+    <header class="site-header">
+        <div hx-ext="bny-nav" nav-color="white">
+            <div class="head">
+                <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
+                    <span class="brand-mark">TP</span>
+                    <span>TinyPHP</span>
+                    <span class="nav-version">v0.3.3</span>
+                </a>
+            </div>
+            <ul class="menu">
+                <li><a class="trigger" href="/" data-nav="/"><i class="bny-icon icon-home"></i><span>首页</span></a></li>
+                <li><a class="trigger" href="/docs" data-nav="/docs"><i class="bny-icon icon-book"></i><span>文档</span></a></li>
+                <li><a class="trigger" href="/examples" data-nav="/examples"><i class="bny-icon icon-code"></i><span>示例</span></a></li>
+                <li><a class="trigger" href="/ecosystem" data-nav="/ecosystem"><i class="bny-icon icon-rocket"></i><span>生态</span></a></li>
+                <li><a class="trigger" href="/about" data-nav="/about"><i class="bny-icon icon-info"></i><span>关于</span></a></li>
+                <li><a class="trigger" href="https://github.com/tphp-lang/TinyPHP" target="_blank" rel="noopener noreferrer" tip="GitHub / TinyPHP" tip-placement="bottom"><i class="bny-icon icon-github-fill"></i></a></li>
+                <li><a class="trigger theme-toggle" href="javascript:void(0)" id="mode-btn" tip="切换明暗主题" tip-placement="bottom">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l1.8 1.8M17.7 17.7l1.8 1.8M19.5 4.5l-1.8 1.8M6.3 17.7l-1.8 1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                </a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="site-container">
+                <span class="eyebrow">Examples</span>
+                <h1 class="section-title">示例</h1>
+                <p class="section-subtitle" style="margin-left:0">11 份可直接编译的 <code class="mono">.tp</code> 源码，与 TinyPHP 仓库 examples 逐字节一致；在线阅读或下载。</p>
+            </div>
+        </section>
+
+        <section class="section section--tight">
+            <div class="site-container">
+                <button type="button" class="docs-menu-toggle" id="docs-menu-toggle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    打开目录
+                </button>
+
+                <div class="docs-layout">
+                    <aside class="docs-sidebar" id="examples-drawer">
+                        <div class="group-title">Basics · 基础语法</div>
+                        <a data-example="hello" hx-get="/example/hello" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>01 Hello World</a>
+                        <a data-example="control" hx-get="/example/control" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>02 控制流</a>
+                        <a data-example="array-string" hx-get="/example/array-string" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>03 数组与字符串</a>
+                        <a data-example="class" hx-get="/example/class" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-file"></i>04 类与对象</a>
+
+                        <div class="group-title">Http · Web 服务</div>
+                        <a data-example="http" hx-get="/example/http" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-cloud-server"></i>05 HTTP 服务</a>
+
+                        <div class="group-title">Ui · 即时绘图</div>
+                        <a data-example="ui-window" hx-get="/example/ui-window" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-1 Ui 窗口</a>
+                        <a data-example="ui-chinese" hx-get="/example/ui-chinese" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-2 Ui 中文渲染</a>
+                        <a data-example="ui-shapes" hx-get="/example/ui-shapes" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-3 Ui 图形原语</a>
+                        <a data-example="ui-controls" hx-get="/example/ui-controls" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-4 Ui DIY 控件</a>
+                        <a data-example="ui-theme" hx-get="/example/ui-theme" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-5 Ui 主题与排版</a>
+                        <a data-example="ui-events" hx-get="/example/ui-events" hx-target="#example-view" hx-ext="bny-md" hx-indicator="#docs-loading"><i class="bny-icon icon-boxplot"></i>06-6 Ui 事件监视</a>
+                    </aside>
+
+                    <div>
+                        <div id="docs-loading" hx-ext="bny-skeleton" skeleton-sketch="title x1, text x4, text x2 short" style="display:none;margin-bottom:24px"></div>
+                        <article class="docs-content" id="example-view">
+                            <div class="bny-skeleton bny-skeleton-title"></div>
+                            <div class="bny-skeleton bny-skeleton-text"></div>
+                            <div class="bny-skeleton bny-skeleton-text"></div>
+                            <div class="bny-skeleton bny-skeleton-text short"></div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" hx-get="/partial/footer" hx-trigger="load"></footer>
+    <div id="bny-backtop" top="320" title="回到顶部"><i class="bny-icon icon-arrowup"></i></div>
+</body>
+
+</html>

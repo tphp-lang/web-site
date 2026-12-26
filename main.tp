@@ -85,6 +85,49 @@ function docFile(string $slug): string
     };
 }
 
+/**
+ * 示例 slug → 显示标题（与 view/examples.html 侧栏一致）
+ */
+function exampleTitle(string $slug): string
+{
+    return match ($slug) {
+        "hello"        => "01 Hello World",
+        "control"      => "02 控制流",
+        "array-string" => "03 数组与字符串",
+        "class"        => "04 类与对象",
+        "http"         => "05 HTTP 服务",
+        "ui-window"    => "06-1 Ui 窗口",
+        "ui-chinese"   => "06-2 Ui 中文渲染",
+        "ui-shapes"    => "06-3 Ui 图形原语",
+        "ui-controls"  => "06-4 Ui DIY 控件",
+        "ui-theme"     => "06-5 Ui 主题与排版",
+        "ui-events"    => "06-6 Ui 事件监视",
+        else           => "",
+    };
+}
+
+/**
+ * 示例 slug → assets/examples 下的 .tp 源文件（相对路径，统一用 /）
+ * 与 TinyPHP/examples 逐字节一致，固定白名单避免任意路径读取
+ */
+function exampleFile(string $slug): string
+{
+    return match ($slug) {
+        "hello"        => "01_hello.tp",
+        "control"      => "02_control.tp",
+        "array-string" => "03_array_string.tp",
+        "class"        => "04_class.tp",
+        "http"         => "05_http/01_http.tp",
+        "ui-window"    => "06_ui/01_window.tp",
+        "ui-chinese"   => "06_ui/02_chinese.tp",
+        "ui-shapes"    => "06_ui/03_shapes.tp",
+        "ui-controls"  => "06_ui/04_controls.tp",
+        "ui-theme"     => "06_ui/05_theme.tp",
+        "ui-events"    => "06_ui/06_events.tp",
+        else           => "",
+    };
+}
+
 function main(): void
 {
     $port = 8080;
@@ -97,6 +140,8 @@ function main(): void
         return view("index");
     })->route("/docs", function (Request $req): Response {
         return view("docs");
+    })->route("/examples", function (Request $req): Response {
+        return view("examples");
     })->route("/ecosystem", function (Request $req): Response {
         return view("ecosystem");
     })->route("/about", function (Request $req): Response {
@@ -121,6 +166,23 @@ function main(): void
             readFile($file) or { "# 文档读取失败\n" },
             "text/markdown; charset=utf-8"
         );
+    });
+
+    // ---------- 示例源码：拼成 Markdown 由 bny-md 扩展渲染 ----------
+    $web->route("/example/:slug", function (Request $req): Response {
+        $slug = $req->param("slug") or { "" };
+        $relative = exampleFile($slug);
+        if ($relative == "") {
+            return new Response(404, "# 示例不存在\n", "text/markdown; charset=utf-8");
+        }
+        $file = TPHP_USE + "/assets/examples/" + $relative;
+        $source = readFile($file) or { "" };
+        // markdown.js 会把 URL 中的 _hello_ 误解析为强调，下载链接里的下划线用 %5F 编码（civetweb 会自动解码）
+        $dl = $relative->replace("_", "%5F");
+        $md = "# " + exampleTitle($slug)
+            + "\n\n> 源文件：`examples/" + $relative + "` · [下载 .tp](/examples/" + $dl + ")\n\n"
+            + "```php\n" + $source + "\n```\n";
+        return new Response(200, $md, "text/markdown; charset=utf-8");
     });
 
     // ---------- 健康检查 ----------

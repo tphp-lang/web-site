@@ -1,0 +1,181 @@
+// TinyPHP Gui 纯绘画 API（raylib 风格）
+// 用户自己画一切——矩形/圆/线/文本/输入状态
+// 运行：cd examples/06_ui && php ../../main.php run ./01_window.tp
+
+use Ui\Window;
+use Ui\Theme;
+use Ui\Input;
+use function Ui\drawRectangle;
+use function Ui\drawRectangleLines;
+use function Ui\drawCircle;
+use function Ui\drawLine;
+use function Ui\drawLabel;
+use function Ui\drawPixel;
+use function Ui\drawLineH;
+use function Ui\drawLineV;
+use function Ui\drawFPS;
+
+function main(): void
+{
+    // 0 = 尺寸自适应：Android 取 ANativeWindow 实际尺寸（全屏）；桌面回退 800×600
+    Window::init(0, 0, "TinyPHP Gui - Drawing API");
+    Theme::dark();
+
+    $count = 0;
+    $mouseTrailX = 0;
+    $mouseTrailY = 0;
+
+    for (!Window::shouldClose()) {
+        Window::beginFrame();
+
+        // ===== 背景 =====
+        drawRectangle(0, 0, Window::$windowW, Window::$windowH, Theme::$background);
+
+        // ===== 标题 =====
+        drawLabel(20, 20, "TinyPHP Gui - Drawing API", Theme::$foreground);
+        drawLabel(20, 36, "Raylib-style: draw everything yourself", Theme::$mutedForeground);
+        drawFPS(Window::$windowW - 110, 20);
+
+        // ===== 绘画原语展示 =====
+        drawLabel(20, 70, "Primitives:", Theme::$foreground);
+
+        // 矩形填充
+        drawRectangle(20, 90, 80, 50, Theme::$accent);
+        drawLabel(20, 148, "Rectangle", Theme::$mutedForeground);
+
+        // 矩形描边
+        drawRectangleLines(120, 90, 80, 50, Theme::$accent);
+        drawLabel(120, 148, "RectLines", Theme::$mutedForeground);
+
+        // 圆
+        drawCircle(260, 115, 25, Theme::$danger);
+        drawLabel(235, 148, "Circle", Theme::$mutedForeground);
+
+        // 线
+        drawLine(340, 90, 420, 140, Theme::$accent);
+        drawLine(340, 140, 420, 90, Theme::$danger);
+        drawLabel(355, 148, "Lines", Theme::$mutedForeground);
+
+        // 像素点阵
+        for ($dy = 0; $dy < 8; $dy = $dy + 1) {
+            for ($dx = 0; $dx < 8; $dx = $dx + 1) {
+                drawPixel(460 + $dx * 4, 90 + $dy * 4, Theme::$accent);
+            }
+        }
+        drawLabel(460, 148, "Pixels", Theme::$mutedForeground);
+
+        // ===== 颜色条 =====
+        drawLabel(20, 180, "Colors:", Theme::$foreground);
+        drawRectangle(20, 200, 40, 30, Theme::$background);
+        drawRectangle(70, 200, 40, 30, Theme::$foreground);
+        drawRectangle(120, 200, 40, 30, Theme::$surface);
+        drawRectangle(170, 200, 40, 30, Theme::$muted);
+        drawRectangle(220, 200, 40, 30, Theme::$accent);
+        drawRectangle(270, 200, 40, 30, Theme::$danger);
+        drawRectangle(320, 200, 40, 30, Theme::$border);
+        drawRectangle(370, 200, 40, 30, Theme::$borderStrong);
+
+        // ===== 交互：鼠标状态 =====
+        $panelX = Window::$windowW - 200;   // 右上角自适应
+        drawLabel($panelX, 70, "Mouse:", Theme::$foreground);
+        $mx = (int)Input::$mouseX;
+        $my = (int)Input::$mouseY;
+        drawLabel($panelX, 90, "X: " + strval($mx), Theme::$foreground);
+        drawLabel($panelX, 106, "Y: " + strval($my), Theme::$foreground);
+        drawLabel($panelX, 122, "Down: " + strval(Input::$mouseDown), Theme::$foreground);
+        drawLabel($panelX, 138, "Clicked: " + strval(Input::$mouseClicked), Theme::$foreground);
+
+        // 鼠标位置画十字
+        drawLineH($mx - 10, $mx + 10, $my, Theme::$accent);
+        drawLineV($mx, $my - 10, $my + 10, Theme::$accent);
+
+        // 点击计数
+        if (Input::$mouseClicked) {
+            $count = $count + 1;
+        }
+        drawLabel($panelX, 160, "Clicks: " + strval($count), Theme::$foreground);
+
+        // ===== 简易按钮（用户自己画） =====
+        drawLabel(20, 260, "DIY Button:", Theme::$foreground);
+
+        // 按钮矩形（根据 hover 改颜色）
+        $bx = 20;
+        $by = 280;
+        $bw = 120;
+        $bh = 32;
+        $hover = $mx >= $bx && $mx < $bx + $bw && $my >= $by && $my < $by + $bh;
+        $btnColor = Theme::$accent;
+        if ($hover) {
+            $btnColor = Theme::$accentHover;
+        }
+        if ($hover && Input::$mouseDown) {
+            $btnColor = Theme::$borderStrong;
+        }
+        drawRectangle($bx, $by, $bw, $bh, $btnColor);
+        drawLabel($bx + 10, $by + 12, "Click me!", Theme::$accentForeground);
+
+        // 点击时画边框
+        if ($hover && Input::$mouseClicked) {
+            drawRectangleLines($bx - 2, $by - 2, $bw + 4, $bh + 4, Theme::$ring);
+        }
+
+        // ===== 简易进度条（用户自己画） =====
+        drawLabel(20, 330, "DIY Progress:", Theme::$foreground);
+        $prog = ((float)($count % 20)) / 20.0;
+        drawRectangle(20, 350, 200, 12, Theme::$surface);
+        drawRectangle(20, 350, (int)(200.0 * $prog), 12, Theme::$accent);
+        drawRectangleLines(20, 350, 200, 12, Theme::$border);
+
+        // ===== 简易滑块（用户自己画） =====
+        drawLabel(20, 385, "DIY Slider:", Theme::$foreground);
+        $sx = 20;
+        $sy = 405;
+        $sw = 200;
+        $sh = 10;
+        $shover = $mx >= $sx && $mx < $sx + $sw && $my >= $sy - 5 && $my < $sy + $sh + 5;
+        $sval = (float)($mx - $sx) / (float)$sw;
+        if ($sval < 0.0) { $sval = 0.0; }
+        if ($sval > 1.0) { $sval = 1.0; }
+        if (!$shover || !Input::$mouseDown) {
+            $sval = 0.5;  // 默认值
+        }
+        drawRectangle($sx, $sy, $sw, $sh, Theme::$surface);
+        drawRectangle($sx, $sy, (int)((float)$sw * $sval), $sh, Theme::$accent);
+        // 手柄
+        $hx = $sx + (int)((float)$sw * $sval) - 5;
+        drawRectangle($hx, $sy - 3, 10, $sh + 6, Theme::$accentHover);
+        drawRectangleLines($hx, $sy - 3, 10, $sh + 6, Theme::$borderStrong);
+
+        // ===== 简易复选框（用户自己画） =====
+        drawLabel(20, 440, "DIY Checkbox:", Theme::$foreground);
+        $cbx = 20;
+        $cby = 460;
+        $cbS = 16;
+        $cbHover = $mx >= $cbx && $mx < $cbx + $cbS + 100 && $my >= $cby && $my < $cby + $cbS;
+        $checked = ($count % 2) == 0;
+        drawRectangle($cbx, $cby, $cbS, $cbS, $checked ? Theme::$accent : Theme::$surface);
+        drawRectangleLines($cbx, $cby, $cbS, $cbS, $cbHover ? Theme::$borderStrong : Theme::$border);
+        if ($checked) {
+            drawLine($cbx + 3, $cby + 8, $cbx + 7, $cby + 12, Theme::$accentForeground);
+            drawLine($cbx + 7, $cby + 12, $cbx + 13, $cby + 4, Theme::$accentForeground);
+        }
+        drawLabel($cbx + $cbS + 6, $cby + 4, "Enable", Theme::$foreground);
+
+        // ===== 文本输入框（用户自己画） =====
+        drawLabel(20, 500, "DIY Input:", Theme::$foreground);
+        $ix = 20;
+        $iy = 520;
+        $iw = 200;
+        $ih = 20;
+        $iHover = $mx >= $ix && $mx < $ix + $iw && $my >= $iy && $my < $iy + $ih;
+        $inputBg = $iHover ? Theme::$muted : Theme::$surface;
+        $inputBorder = $iHover ? Theme::$accent : Theme::$border;
+        drawRectangle($ix, $iy, $iw, $ih, $inputBg);
+        drawRectangleLines($ix, $iy, $iw, $ih, $inputBorder);
+        drawLabel($ix + 4, $iy + 6, "Type here...", Theme::$mutedForeground);
+
+        Window::endFrame();
+        sleep(1); // 让出一拍 CPU（全速空转单核 ~80%，见 doc/modules/Ui.md）
+    }
+    Window::shutdown();
+}

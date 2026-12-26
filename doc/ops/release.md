@@ -2,11 +2,10 @@
 
 TinyPHP 编译器的发布形态：**单文件 `tphp[.exe]`**（`micro.sfx` + `tphp.phar` 拼接）+ **随包真文件**的
 `runtime/`、`lib/`、`tcc/`。CI 由 `.github/workflows/package.yml` 完成：
-- push `main` / PR / 手动触发：打包并上传 **Actions Artifacts**（保留 14 天）；
-- push `v*` tag：与 `Test` 同时触发，只做四平台打包验证、不发版；
-- 人工确认全绿后到 Actions → Package → Run workflow 手动 dispatch `release`
-  job（运行 ref 选 `v*` tag），将四平台产物打成 `tphp-<target>.zip` 创建/更新
-  **GitHub Release**（tag 含 `-` 自动标 prerelease）。详见「五、发版流程」。
+- push `main` / PR / `v*` tag / 手动触发：打包并上传 **Actions Artifacts**（保留 14 天）；
+- 手动 `workflow_dispatch`：运行 ref 选择 `v*` tag 触发 `release` job，将四平台产物打成
+  `tphp-<target>.zip` 创建/更新 **GitHub Release**（tag 含 `-` 自动标 prerelease）。
+  发版不随 tag push 自动触发，也无 Test 门禁轮询，详见 §五。
 
 > **版本号**：唯一来源是 `main.php` 顶部的 `const TPHP_VERSION`——CLI `-v/--version`、
 > 生成 C 头注释、`TPHP_VERSION` 预定义常量均取此值，发版只需改这一处。
