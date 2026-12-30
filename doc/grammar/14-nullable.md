@@ -102,7 +102,7 @@ $b:?int = null;  // 正确
 对可空值**直接**访问成员、调用方法或参与运算，都是编译错误，必须先证明它不为 `null`：
 
 ```php
-function findDog(string $name): ?Dog {
+function findDog($name: string): ?Dog {
     // ... 找不到时返回 null
 }
 
@@ -151,7 +151,7 @@ if ($dog != null && $dog->name->length() > 0) {
 - **不支持**：类属性、数组元素、函数调用结果。它们可能被重新赋值，编译器不做跨语句推断。需要时先取到局部变量：
 
 ```php
-public ?Dog $pet;
+public $pet: ?Dog;
 
 // 错误：属性不收窄
 if ($this->pet != null) {
@@ -211,7 +211,7 @@ println($db->host);  // 能走到这一行，说明 $db 一定有效
 
 ```php
 // 参数可空，并提供默认值
-function greet(?string $name = null): string {
+function greet($name: ?string = null): string {
     if ($name == null) {
         return "Hello";
     }
@@ -219,13 +219,13 @@ function greet(?string $name = null): string {
 }
 
 // 返回类型可空
-function findDog(string $name): ?Dog {
+function findDog($name: string): ?Dog {
     return null;
 }
 
 class User {
-    public ?string $nickname;      // 未给值，默认为 null
-    public ?int $age = null;       // 显式写 null，等价
+    public $nickname: ?string;      // 未给值，默认为 null
+    public $age: ?int = null;       // 显式写 null，等价
 }
 ```
 
@@ -305,7 +305,7 @@ function demo3(): int {
 ```php
 class Node
 {
-    public function __construct(public int $val, public weak<Node> $other = null)
+    public function __construct(public $val: int, public $other: weak<Node> = null)
     {
     }
 }

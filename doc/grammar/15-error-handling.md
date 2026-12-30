@@ -10,11 +10,11 @@ TPHP 把「可能失败」编码进类型系统，用两种返回类型标记失
 | `!T` | 「成功」或「崩溃」 | **panic，程序终止** | 程序在该语句处终止，堆栈指向出错点 |
 
 ```php
-function findUser(int $id): ?User {
+function findUser($id: int): ?User {
     // 找不到时返回 null —— 属于正常业务状态
 }
 
-function connectDb(string $dsn): !Db {
+function connectDb($dsn: string): !Db {
     // 连接失败时 panic —— 属于无法继续的环境错误
 }
 ```
@@ -129,7 +129,7 @@ println($maybe?->name);        // 正确：可选链，结果为 ?string
 `or` 块允许 `return`、`break`、`continue`，用于失败时直接终止当前流程，而**不产生兜底值**：
 
 ```php
-function findName(int $id): string {
+function findName($id: int): string {
     $user = findUser($id) or {
         return "匿名";        // 失败时直接返回，不再求值兜底表达式
     };
@@ -190,13 +190,13 @@ $v2 = $arr->get(10) or { error("越界了") };
 ## `error` 内建
 
 ```php
-function error(string $msg): void
+function error($msg: string): void
 ```
 
 `error(msg)` 立即以 `msg` 为信息 panic，终止程序。声明返回 `void`，因为它**永不正常返回**。
 
 ```php
-function checkAge(int $age): !void {
+function checkAge($age: int): !void {
     if ($age < 0) {
         error("年龄不能为负数: $age");
     }
@@ -224,10 +224,45 @@ $v = $arr->get(10) or { error("越界了") };   // 合法，error 永不返回
   给出警告——该失败是硬 panic，调用方无法用 `or` 兜底。若这个失败是预期内、
   希望调用方可处理的，应把返回类型标记为 `!T`（见「`?T` 与 `!T` 怎么选」）。
 
+## `panic` 内建
+
+```php
+function panic($msg: string): void
+```
+
+`panic(msg)` 立即以 `msg` 为信息终止程序，**任何上下文可用**（`void` 函数、构造函数、
+`if` 防御分支），**不可被 `or` 捕获**——它是断言，不是失败通道。
+
+与 `error` 的分工（对应 Rust 的 `panic` vs `Result`）：
+
+| | `error(msg)` | `panic(msg)` |
+| :--- | :--- | :--- |
+| 语义 | **可恢复失败**（soft raise） | **不变量破坏**（断言） |
+| 上下文 | 仅 `!T` 函数体或 `or {}` 块 | 任何地方 |
+| 调用方处理 | `or {}` 兜底 | 不可处理，直接终止 |
+| 典型场景 | 文件读不到、连接失败 | 构造参数非法、内部状态被破坏 |
+
+```php
+class Buffer {
+    private $size: int = 0;
+
+    public function __construct($n: int) {
+        if ($n <= 0) {
+            panic("Buffer: size must be positive");  // 构造失败：签名无处安放 !T
+        }
+        $this->size = $n;
+    }
+}
+```
+
+- `panic` 之后的代码不可达；宿主 `TPHP_PANIC_HANDLER` 接管规则与 `error` 一致（见上节）。
+- 选择原则：**这个失败调用方能做什么？** 能兜底重试/降级 → `error` 写进 `!T` 签名；
+  什么都做不了（数据坏了、不变量破了）→ `panic`，让程序带着清晰信息死掉。
+
 ## 错误处理示例
 
 ```php
-function loadConfig(string $path): !Config {
+function loadConfig($path: string): !Config {
     $text = readFile($path) or { error("无法读取配置: $path") };
     $cfg  = parseJson($text) or { error("配置格式错误: $path") };
     return $cfg;

@@ -41,7 +41,7 @@
                 <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
                     <span class="brand-mark">TP</span>
                     <span>TinyPHP</span>
-                    <span class="nav-version">v0.3.3</span>
+                    <span class="nav-version">0.3.4-dev</span>
                 </a>
             </div>
             <ul class="menu">
@@ -80,8 +80,8 @@
                     </div>
                     <div class="hero-metrics">
                         <div class="hero-metric" tip="计算密集场景"><span class="num">≈ C</span><span class="label">计算性能</span></div>
-                        <div class="hero-metric" tip="COS 风格对象系统，对象头仅 16 字节"><span class="num">16 B</span><span class="label">对象头</span></div>
-                        <div class="hero-metric" tip="Http / Db / Net / Io / Threads / Ui / Crypto / Testing 等"><span class="num">20</span><span class="label">标准库模块</span></div>
+                        <div class="hero-metric" tip="编译器引用计数自动回收，无需 free / unset"><span class="num">0</span><span class="label">手动内存管理</span></div>
+                        <div class="hero-metric" tip="Http / Db / Net / Io / Threads / Ui / Crypto / Testing 等"><span class="num">20</span><span class="label">库模块</span></div>
                         <div class="hero-metric" tip="Windows / Linux x86_64 / Linux arm64 / macOS arm64"><span class="num">4</span><span class="label">平台发布包</span></div>
                     </div>
                 </div>
@@ -97,9 +97,9 @@
   <span class="tok-key">function</span> main(): <span class="tok-fn">void</span> {
       $web = <span class="tok-key">new</span> <span class="tok-fn">Web</span>(8080, "assets");
 
-      $web->route("/", <span class="tok-key">function</span> (Request $req): Response {
+      $web->route("/", <span class="tok-key">function</span> ($req: Request): Response {
           <span class="tok-key">return</span> <span class="tok-fn">view</span>("index");
-      })->route("/md/:slug", <span class="tok-key">function</span> (Request $req): Response {
+      })->route("/md/:slug", <span class="tok-key">function</span> ($req: Request): Response {
           <span class="tok-key">return</span> <span class="tok-key">new</span> <span class="tok-fn">Response</span>(200, <span class="tok-fn">readFile</span>($file) <span class="tok-key">or</span> { "" }, "text/markdown");
       });
 
@@ -131,17 +131,17 @@
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
                         <div class="feature-icon"><i class="bny-icon icon-boxplot"></i></div>
-                        <h3 class="feature-title">COS 对象系统</h3>
-                        <p class="feature-desc">对象头仅 16 字节，VTable 直接函数指针调用，构造与析构在编译期确定，无隐式开销。</p>
+                        <h3 class="feature-title">引用计数与弱引用</h3>
+                        <p class="feature-desc">编译器自动插桩计数，作用域退出自动回收；<code class="mono">weak&lt;T&gt;</code> 打破循环引用，字段成环编译期告警。</p>
                     </div>
                     <div class="bny-card reveal" card-model="transition">
                         <div class="feature-icon"><i class="bny-icon icon-api-fill"></i></div>
                         <h3 class="feature-title">C 互操作</h3>
-                        <p class="feature-desc"><code class="mono">extern fn</code> 与 <code class="mono">C_</code> 前缀显式跨越边界，类型与生命周期编译期校验。</p>
+                        <p class="feature-desc"><code class="mono">extern fn</code> 与 <code class="mono">C_</code> 前缀显式跨越边界，带捕获闭包可经 <code class="mono">cfun+ctx</code> 作 C 回调，<code class="mono">-shared</code> 可产动态库。</p>
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:60ms">
                         <div class="feature-icon"><i class="bny-icon icon-cluster"></i></div>
-                        <h3 class="feature-title">20 个标准库模块</h3>
+                        <h3 class="feature-title">20 个库模块</h3>
                         <p class="feature-desc">Http、Json、Db、Net、Io、Threads、Ui、Crypto、Testing 等按需激活，未使用的代码不进入产物。</p>
                     </div>
                     <div class="bny-card reveal" card-model="transition" style="animation-delay:120ms">
@@ -159,7 +159,7 @@
                 <div class="section-head reveal">
                     <span class="eyebrow">Code First</span>
                     <h2 class="section-title">熟悉的语法，<span class="text-gradient">不同的终点</span></h2>
-                    <p class="section-subtitle">强类型、显式错误、无隐式类型转换——编译器在你按下运行键之前就给出答案。</p>
+                    <p class="section-subtitle">强类型、显式错误、无隐式类型转换——编译器在你按下运行键之前就给出答案。<br><small>示例对应当前 main 源码（参数写作 <code class="mono">$x: int</code>），需用源码构建的编译器；已发布的 v0.3.3 及部分早期 0.3.4 打包版仅支持 <code class="mono">int $x</code> 写法。</small></p>
                 </div>
                 <div class="showcase reveal">
                     <div class="showcase-panel">
@@ -181,7 +181,7 @@ function main(): void {
 <pre hx-ext="bny-code" code-mode="prismjs" code-lang="php"><code>
 #include &lt;math.h&gt;
 
-extern fn C_sqrt(f64 $x): f64;
+extern fn C_sqrt($x: f64): f64;
 
 function main(): void {
     println(C_sqrt(16.0));  // 4.0
@@ -194,7 +194,7 @@ use Http\Response;
 
 function main(): void {
     $web = new Web(8080);
-    $web->route("/", function (Request $req): Response {
+    $web->route("/", function ($req: Request): Response {
         return Response::json("{\"ok\":true}");
     });
     $web->run();

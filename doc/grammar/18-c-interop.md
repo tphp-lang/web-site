@@ -20,8 +20,8 @@ C 函数通过 `extern fn` 声明：**无函数体、必须以 `;` 结束、只�
 #include <math.h>
 #include <stdio.h>
 
-extern fn C_sqrt(f64 $x): f64;
-extern fn C_puts(voidptr $s): int;
+extern fn C_sqrt($x: f64): f64;
+extern fn C_puts($s: voidptr): int;
 
 function main(): void
 {
@@ -57,8 +57,8 @@ function main(): void
 ```php
 #include <stdio.h>
 
-extern fn C_printf(voidptr $fmt, ...): int;
-extern fn C_fprintf(?C_FILE $f, voidptr $fmt, ...): int;
+extern fn C_printf($fmt: voidptr, ...): int;
+extern fn C_fprintf($f: ?C_FILE, $fmt: voidptr, ...): int;
 
 function main(): void
 {
@@ -67,7 +67,7 @@ function main(): void
 ```
 
 - **禁止出现在 extern 签名**（遇到即编译错）：`string`、`T[]`、类、接口、枚举、
-  `fn` 类型、`!T`、引用参数 `int &$x`、默认参数；
+  `fn` 类型、`!T`、引用参数（C 接口中本就不允许，见下）、默认参数；
 - **原型由 `#include` 的头文件提供**：编译器只生成调用表达式，不为 extern 重复生成
   C 原型，避免与头文件声明冲突。因此**声明 extern 的文件必须含 `#include` 指令**
   （否则编译错）——gcc 14+ 对隐式声明直接报错，tcc 仅警告，编译器统一拦截。
@@ -80,9 +80,9 @@ C 头文件里的结构体类型在 TPHP 侧用 `C_` + 结构体名引用（如 
 ```php
 #include <stdio.h>
 
-extern fn C_fopen(voidptr $path, voidptr $mode): ?C_FILE;
-extern fn C_fclose(?C_FILE $f): int;
-extern fn C_fputs(voidptr $s, ?C_FILE $f): int;
+extern fn C_fopen($path: voidptr, $mode: voidptr): ?C_FILE;
+extern fn C_fclose($f: ?C_FILE): int;
+extern fn C_fputs($s: voidptr, $f: ?C_FILE): int;
 
 function main(): void
 {
@@ -111,6 +111,12 @@ function main(): void
   可传给 extern，**不能解引用、不能做算术**。`char *` 等未建模指针一律用它桥接；
 - **`&T`** —— 对应 C `T *`，指向类型 `T` 的指针（`T` 为白名单类型）。
 
+**逃逸限制（借用生命周期）**：`voidptr` 与 `&T` 是**借用**——只活在局部变量里，
+不得存入对象属性 / struct 字段 / 数组元素、不得作为普通函数返回值、不得被闭包
+捕获（逃出作用域即悬垂，违者编译错误）。**`C_` 不透明句柄（如 `C_FILE`）不受
+此限**：其内存归 C 侧管理（create/destroy 的生命周期），不随 TP 作用域失效，
+允许存储、返回与捕获——需要把 C 句柄挂在对象上时用 `C_` 类型而非 `voidptr`。
+
 **null 语义与类类型完全一致**（05 章）：零值为 `null`（零初始化即安全的 NULL）、
 `?T` 可空化与判空收窄按 14 章走，不为指针另设规则。
 
@@ -130,14 +136,14 @@ function main(): void
 
 - 只允许对**局部变量**与**数组元素**取地址（对象属性、`struct` 字段、
   全局常量取地址为编译错——生命周期/布局不满足借用前提）；
-- 指针**按值传递**，不得再作引用参数——`&int &$x` 报编译错
+- 指针**按值传递**，不得再作引用参数——`&$x: &int`（引用参数套指针类型）报编译错
   （引用参数是 04 章的调用期借用，与指针是两个层次）。
 
 **与引用参数（04/16 章）的消歧**——同一 `&` 家族、两个层级，按位置区分：
 
 | 位置 | 形态 | 语义 | 调用点 |
 | :--- | :--- | :--- | :--- |
-| 参数**声明位** | `function f(int &$x)` | 引用参数，调用期自动借用，**不能存进变量** | 实参**不写** `&`：`f($a)`（04 章） |
+| 参数**声明位** | `function f(&$x: int)` | 引用参数，调用期自动借用，**不能存进变量** | 实参**不写** `&`：`f($a)`（04 章） |
 | **表达式起始位** | `$p = &$x` | **取地址**得指针 `&T`，可存局部 | 实参**显式**写：`f(&$x)`（本章） |
 
 ### 解引用
@@ -159,7 +165,7 @@ function main(): void
 struct 指针解引用后按 17 章规则用 `->` 访问字段：
 
 ```php
-function shift(&Point $pt, f64 $dx): void
+function shift($pt: & Point, $dx: f64): void
 {
     (*$pt)->x = (*$pt)->x + $dx;
 }
@@ -182,7 +188,7 @@ function main(): void
 指针没有成员，解引用前必须先判空或非空收窄：
 
 ```php
-extern fn C_fopen(voidptr $path, voidptr $mode): ?voidptr;
+extern fn C_fopen($path: voidptr, $mode: voidptr): ?voidptr;
 
 function main(): void
 {
@@ -203,8 +209,8 @@ function main(): void
 ```php
 #include <stdlib.h>
 
-extern fn C_qsort(voidptr $base, int $n, int $sz, cfun(voidptr, voidptr): int $cmp): void;
-extern fn C_atexit(cfun(): void $handler): int;
+extern fn C_qsort($base: voidptr, $n: int, $sz: int, $cmp: cfun(voidptr, voidptr): int): void;
+extern fn C_atexit($handler: cfun(): void): int;
 ```
 
 **方向 A：把 TPHP 回调交给 C**
@@ -215,13 +221,13 @@ TPHP 侧的函数值就是闭包，裸具名函数不作函数指针用（须用
 ```php
 #include <stdlib.h>
 
-extern fn C_qsort(voidptr $base, int $n, int $sz, cfun(voidptr, voidptr): int $cmp): void;
+extern fn C_qsort($base: voidptr, $n: int, $sz: int, $cmp: cfun(voidptr, voidptr): int): void;
 
 function main(): void
 {
     $arr = [3, 1, 2];
     // 比较器签名必须与 C 原型一致（voidptr 而非 &i32——C 编译器按 #include 的原型校验）
-    C_qsort(&$arr[0], 3, 4, function (voidptr $a, voidptr $b): int {
+    C_qsort(&$arr[0], 3, 4, function ($a: voidptr, $b: voidptr): int {
         $x = *(&i32)$a;               // 指针强转后解引用（见下）
         $y = *(&i32)$b;
         return $x - $y;
@@ -231,22 +237,52 @@ function main(): void
 ```
 
 - **零捕获闭包**生成与 cfun 同 ABI 的零 env 转发 thunk，直接取址（零开销）；
-- **带捕获闭包不能作 C 回调**——C 单字函数指针没有 env 位置（编译错）；
-  带捕获回调走 user_data 模式（`cfun` 形参 + `voidptr $ctx` 手动传借用）；
+- **带捕获闭包**走 **cfun+ctx 自动配对**（方向 A'，见下）；既无 ctx 通道又带
+  捕获（如 `qsort` 形态）编译错——C 单字函数指针没有 env 位置；
 - **裸具名函数不能直接作 cfun 实参**（编译错）：用 `fn(...) => name(...)` 包装即可，
   无捕获包装同样零开销；
 - 普通函数可以声明 cfun 形参/返回（TPHP 内部传递）。
+
+**方向 A'：cfun+ctx 自动配对（V lang 同款上下文传递）**
+
+当 extern 形参表为 `..., $fn: cfun(...), $ctx: ?voidptr`（ctx 是**最后一个形参**，
+即 C API 的 user_data 通道）且**调用点省略 ctx 实参**时，带捕获闭包可直接作
+C 回调——编译器自动装箱 `{fn, env}` 填入 ctx 位，回调 thunk 从 ctx 解出环境
+转调闭包（webview_bind 形态零样板）：
+
+```php
+extern fn C_webview_bind(
+    $w: ?C_webview_t,
+    $name: voidptr,
+    $fn: cfun(voidptr, voidptr, voidptr): void,
+    $ctx: ?voidptr
+): int;
+
+// ctx 实参省略——捕获的 $cb/$w 经自动装箱随回调过桥：
+C_webview_bind($w, cStr("double"), function ($id: voidptr, $req: voidptr) use ($cb, $w): void {
+    // ...
+});
+```
+
+- 闭包参数两种形态：**少末位**（`fn(id, req)`——ctx 由语言接管，推荐）或
+  **全参**（`fn(id, req, ctx)`——闭包自收 ctx 位，值为内部装箱指针，一般不用）；
+- **ctx 实参不可显式传入**（协议要求省略——装箱由调用点生成）；零捕获闭包
+  省略 ctx 时 ctx 位填 NULL；
+- 约定 C API 的 user_data 同时是绑定时的末参与回调时的末参（webview 等绝大多
+  数如此）；不满足该约定的 C API 用零捕获 + 手动 voidptr 传借用（原路径）；
+- 装箱走 `tphp_env_alloc` 进程级登记（与闭包环境同链，atexit 统一回收），
+  不计入泄漏门禁，生命周期与程序一致——绑定无须显式释放。
 
 **方向 B：调用 C 返回的回调**
 
 ```php
 #include <signal.h>
 
-extern fn C_signal(int $sig, cfun(int): void $handler): ?cfun(int): void;
+extern fn C_signal($sig: int, $handler: cfun(int): void): ?cfun(int): void;
 
 function main(): void
 {
-    $old = C_signal(14, function (int $sig): void {   // 回调同样是闭包
+    $old = C_signal(14, function ($sig: int): void {   // 回调同样是闭包
         println("signal " + strval($sig));
     });
     if ($old != null) {
@@ -265,8 +301,8 @@ function main(): void
 ```php
 #include <stdio.h>
 
-extern fn C_fopen(voidptr $path, voidptr $mode): ?C_FILE;
-extern fn C_fclose(?C_FILE $f): int;
+extern fn C_fopen($path: voidptr, $mode: voidptr): ?C_FILE;
+extern fn C_fclose($f: ?C_FILE): int;
 
 function main(): void
 {
@@ -324,7 +360,7 @@ function main(): void
 #flag "libs/foo.a"      // 引号内的非 .c 路径 → 绝对路径透传
 ```
 
-- **路径占位符**：flag 词中的 `{TPHP_ROOT}` / `{TPHP_LIB}` / `{TPHP_USE}`
+- **路径占位符**：flag 词中的 `{TPHP_ROOT}` / `{TPHP_LIB}` / `{TPHP_USE}` / `{TPHP_VENDOR}`
   在编译期替换为对应**绝对路径**（`/` 归一）——安装根动态、静态文本写不了，
   库内跨目录引用头文件优先用它而非 `./` / `../` 相对路径：
 
@@ -333,13 +369,15 @@ function main(): void
 | `{TPHP_ROOT}` | 安装根（`tphp` 可执行文件所在目录） |
 | `{TPHP_LIB}` | 安装库根（`{TPHP_ROOT}/lib`） |
 | `{TPHP_USE}` | 入口文件所在目录（07 章同语义） |
+| `{TPHP_VENDOR}` | 本文件所属包根（07 章 `TPHP_VENDOR` 同语义；应用/标准库文件 = 应用根） |
 
 ```php
 #flag -I{TPHP_LIB}/Http/civetweb/include   // → -I<安装根>/lib/Http/civetweb/include
+#flag -I{TPHP_VENDOR}/include              // → -I<包根>/include（包内自含头文件）
 ```
 
   未知 `{TPHP_*}` 占位符**显式报错**，不静默透传给 C 编译器。
-  （预定义常量 `TPHP_ROOT` / `TPHP_LIB` / `TPHP_USE` 的程序侧语义见 07 章。）
+  （预定义常量 `TPHP_ROOT` / `TPHP_LIB` / `TPHP_USE` / `TPHP_VENDOR` 的程序侧语义见 07 章。）
 
 - **平台/编译器限定形式**：首词是目标平台名或 C 编译器名时，仅当匹配才生效
   （平台 = `-os` 参数、编译器 = `--cc` 参数，缺省为本机 + tcc）：
@@ -423,8 +461,8 @@ function main(): void
 TPHP 字符串是 `String` 结构（SSO），**不能直接传给 C**。两个内置函数：
 
 ```php
-extern fn C_puts(voidptr $s): int;
-extern fn C_getenv(voidptr $name): ?voidptr;
+extern fn C_puts($s: voidptr): int;
+extern fn C_getenv($name: voidptr): ?voidptr;
 
 function main(): void
 {
@@ -455,7 +493,7 @@ function main(): void
 TPHP 数组底层是连续内存块，取**首元素地址**即得到 C 数组指针，长度单独传：
 
 ```php
-extern fn C_process(&i32 $arr, int $n): void;
+extern fn C_process($arr: & i32, $n: int): void;
 
 function main(): void
 {
@@ -501,11 +539,11 @@ function main(): void
 
 struct V2
 {
-    public f64 $x;
-    public f64 $y;
+    public $x: f64;
+    public $y: f64;
 }
 
-extern fn C_v2len(V2 $v): f64;    // C: double v2len(struct V2 v);
+extern fn C_v2len($v: V2): f64;    // C: double v2len(struct V2 v);
 
 function main(): void
 {
@@ -528,7 +566,7 @@ function main(): void
 // ✗ 编译错：借出的指针存入对象属性
 class Conn
 {
-    public ?voidptr $handle = null;
+    public $handle: ?voidptr = null;
 
     function open(): void
     {
@@ -566,7 +604,7 @@ function main(): void
     show(&$x);                   // 调用期借用
 }
 
-function show(&int $p): void
+function show($p: & int): void
 {
     println(*$p);
 }
@@ -594,7 +632,7 @@ function show(&int $p): void
 
 ```php
 #[export("tphp_demo")]
-function add(int $a, int $b): int
+function add($a: int, $b: int): int
 {
     return $a + $b;
 }

@@ -32,7 +32,7 @@
                 <a class="logo-box" href="/" data-nav="/" aria-label="TinyPHP 首页">
                     <span class="brand-mark">T/</span>
                     <span>TinyPHP</span>
-                    <span class="nav-version">v0.3.3</span>
+                    <span class="nav-version">0.3.4-dev</span>
                 </a>
             </div>
             <ul class="menu">
@@ -93,7 +93,7 @@
                 <div>
                     <div class="about-stats reveal">
                         <div class="about-stat"><span class="num">0</span><span class="label">运行时依赖</span></div>
-                        <div class="about-stat"><span class="num">20</span><span class="label">标准库模块</span></div>
+                        <div class="about-stat"><span class="num">20</span><span class="label">库模块</span></div>
                         <div class="about-stat"><span class="num">18</span><span class="label">语法规范章节</span></div>
                         <div class="about-stat"><span class="num">MIT</span><span class="label">开源许可证</span></div>
                     </div>
@@ -128,8 +128,8 @@
                             <div class="content">引用计数管理对象生命周期，借用指针不参与计数并受编译期约束。任何收益以牺牲内存安全为代价的优化都会被拒绝。</div>
                         </div>
                         <div class="item">
-                            <div class="title">严格 AOT：拒绝动态分发与类型擦除</div>
-                            <div class="content">没有运行时反射、没有可变对象图、没有可空类型逃逸。所有调用目标与类型在生成 C 之前已经确定。</div>
+                            <div class="title">严格 AOT：类型与调用关系编译期确定</div>
+                            <div class="content">无 <code class="mono">mixed</code>、无隐式类型擦除；接口多态经显式声明，可空值必须显式标注 <code class="mono">?T</code>。类型在 Checker 标注，Gen 直接消费。</div>
                         </div>
                         <div class="item">
                             <div class="title">显式优于隐式</div>

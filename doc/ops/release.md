@@ -16,6 +16,9 @@ TinyPHP 编译器的发布形态：**单文件 `tphp[.exe]`**（`micro.sfx` + `t
 tphp-<os>-<arch>/
   tphp[.exe]     编译器本体：micro.sfx + tphp.phar 拼接
   runtime/       C 运行时头文件（TCC -I 需要，必须是真文件）
+    cacert.pem   HTTPS CA bundle（Mozilla）：micro 构建无默认 CA，pkg 网络层
+                 显式指定它做 TLS 验证；`SSL_CERT_FILE` 环境变量可覆盖
+                 （指向自定义/系统根导出，企业代理与 HTTPS 拦截场景）
   lib/           安装库（Os/Http/Json/Db/Sleep，真文件；自动加载按 <根>/lib 定位）
     （库源旁）    **预编译 .o**（打包期预热：yyjson/civetweb/sqlite3 等自包含
                  C payload 编到各库源旁边，如 sqlite3.<os>-<arch>.o——git 不带走，
@@ -66,7 +69,7 @@ TCC 的目标平台在编译 tcc 自身时由 `TCC_TARGET_*` 宏决定（`-arch`
 | `linux-aarch64` | `ubuntu-24.04-arm` | `php-cli-8.4-linux-aarch64-glibc.zip` | `php-micro-8.4-linux-aarch64-glibc.zip` | `tcc-linux-aarch64.zip` |
 | `macos-aarch64` | `macos-latest` | `php-cli-8.4-macos-aarch64.zip` | `php-micro-8.4-macos-aarch64.zip` | `tcc-macos-aarch64.zip` |
 
-- 宿主 PHP / micro 来自 `KingBes/TinyPHP` release `PHP`（版本以各平台实际可用的包为准：Windows 8.5.7、其余 8.4）
+- 宿主 PHP / micro 来自 `tphp-lang/TinyPHP` release `PHP`（版本以各平台实际可用的包为准：micro Windows 8.4、其余平台 8.5.14；micro 为含 openssl 的构建，打包版 HTTPS 下载依赖它）
 - TCC 包固定 `tphp-lang/tccbin` **`v0.0.5`**（2026-12-12；不再用 `latest` 可变链接）
 - 全部下载资产（PHP CLI / micro / TCC 四平台）的 SHA-256 固定在 `.github/checksums.sha256`，
   下载后逐一校验；升级 TCC 或 PHP 资产时同步更新两个 workflow 的 URL 与该清单
